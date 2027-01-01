@@ -12,7 +12,7 @@ read_ini = lambda p: dict((x.strip() for x in line.split("=", 1)) for line in p.
 payloads, icons = [], {}
 for manifest in sorted(root.glob("[!_.]*/*/scripts/*/manifest.ini")):
     folder, mod = manifest.parents[2], manifest.parents[3]
-    if not (mod / "test.lua").exists(): continue   # build/, dist/ e simili
+    if not (mod / "test.lua").exists() or (mod / "BOZZA").exists(): continue   # build/, dist/ e simili; mod non ancora da pubblicare
     info = read_ini(manifest)
     elf = root / "dist" / f"{folder.name}-{info['version']}-r{rev}.elf"
     readme = (mod / "README.md").read_text("utf-8")

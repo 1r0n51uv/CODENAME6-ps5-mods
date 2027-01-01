@@ -19,7 +19,7 @@ jobs:
       - run: sudo apt-get update -q && sudo apt-get install -qy clang-18 lld-18 xxd
       - run: tools/setup.sh
       - run: tools/test_installer.sh
-      - run: for t in [!_]*/test.lua; do tools/installer.sh "$(dirname "$t")"; done
+      - run: for t in [!_]*/test.lua; do [ -e "$(dirname "$t")/BOZZA" ] || tools/installer.sh "$(dirname "$t")"; done
       - run: for p in payloads/*/; do tools/payload.sh "$(basename "$p")"; done
       - run: tools/catalog.py "$GITHUB_REPOSITORY" payload-manager && cat dist/payloads.json
   pubblica:

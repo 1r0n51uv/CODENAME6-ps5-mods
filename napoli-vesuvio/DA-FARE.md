@@ -11,8 +11,7 @@ I dati tecnici sono in [`docs/ps5.md`](../docs/ps5.md), sezione "Vestiti e textu
 
 ## 2. Prima di pubblicarla
 
-- [ ] Gli strumenti pubblicano ogni cartella con un `test.lua`: su `main` così com'è uscirebbe la sonda. Va esclusa, e `tools/` deve saper impacchettare un `.asi`.
-- [ ] Togliere dalla cartella `plugin/` il file `.asi.xz` usato per la prova.
+- [ ] `tools/` deve saper impacchettare un `.asi`: ora impacchetterebbe la sonda. Solo dopo si toglie il file `BOZZA`.
 
 ## Da non fare
 
