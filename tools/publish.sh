@@ -17,6 +17,6 @@ publish() {  # comando che crea l'ELF e ne scrive il percorso sull'ultima riga
   fi
 }
 for mod in [!_]*/test.lua; do publish tools/installer.sh "$(dirname "$mod")"; done
-for ini in $(grep -l '^commit' payloads/*/payload.ini); do publish tools/payload.sh "$(basename "$(dirname "$ini")")"; done
+for ini in payloads/*/payload.ini; do publish tools/payload.sh "$(basename "$(dirname "$ini")")"; done
 tools/catalog.py "$repo" "$tag"
 gh release upload "$tag" -R "$repo" dist/payloads.json --clobber

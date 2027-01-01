@@ -35,22 +35,22 @@ for manifest in sorted(root.glob("[!_.]*/*/scripts/*/manifest.ini")):
     })
 for ini in sorted(root.glob("payloads/*/payload.ini")):
     info, name = read_ini(ini), ini.parent.name
-    built = "commit" in info   # altrimenti si scarica dall'autore
-    elf = root / "dist" / f"{name}_{info['version']}.elf"
-    if built and sha256(elf) != info["sha256"]: sys.exit(f"{elf.name}: lo SHA-256 non e' quello di {ini}")
+    installer = "install" in info
+    elf = root / "dist" / (f"{name}_{info['version']}" + (f"-r{rev}" if installer else "") + ".elf")
+    if not installer and sha256(elf) != info["sha256"]: sys.exit(f"{elf.name}: lo SHA-256 non e' quello di {ini}")
     payloads.append({
         "id": name,
         "name": info["name"],
         "filename": elf.name,
-        "url": f"{release}/{elf.name}" if built else info["url"],
+        "url": f"{release}/{elf.name}",
         "description": info["description"],
         "version": info["version"],
         "last_update": info["date"],
         "category": info["category"],
-        "checksum": info["sha256"],
+        "checksum": sha256(elf),
         "author": info["author"],
         "details_url": f"https://raw.githubusercontent.com/{repo}/main/payloads/{name}/README.md",
-        "source": f"{info['repo']}/tree/{info['commit']}" if built else info["repo"],
+        "source": f"{info['repo']}/tree/{info['commit']}",
     })
 out = root / "dist/payloads.json"
 out.write_text(json.dumps({"name": "CODENAME6 – mod PS5", "payloads": payloads}, ensure_ascii=False, indent=2) + "\n", "utf-8")

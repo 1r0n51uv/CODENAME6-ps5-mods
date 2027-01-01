@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""tools/mod_header.py <cartella della mod> <manifest.ini> <uscita>   scrive mod.h per installer/main.c."""
+"""tools/mod_header.py <cartella> <manifest.ini o payload.ini> <uscita>   scrive mod.h per installer/main.c."""
 import json, pathlib, sys
 
 folder, manifest, out = map(pathlib.Path, sys.argv[1:])

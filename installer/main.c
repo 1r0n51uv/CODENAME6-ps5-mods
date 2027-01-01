@@ -1,4 +1,4 @@
-/* Installatore di una mod: un ELF con dentro i file, che li copia nella cartella di VIModLoader e finisce.
+/* Installatore: un ELF con dentro i file, che li copia nella cartella di VIModLoader (o in INSTALL_ROOT) e finisce.
  * Lo lancia Payload Manager. mod.h lo genera tools/installer.sh.
  *
  * Copyright (C) 2027 1r0n51uv
@@ -32,6 +32,9 @@ static void say(const char *fmt, ...) {
 
 /* Dove sta gia' la mod: accesa o spenta dalla pagina di VIModLoader. Se non c'e', fra quelle accese. */
 static const char *home(void) {
+#ifdef INSTALL_ROOT   /* non e' una mod: la cartella e' fissa */
+    return DATA INSTALL_ROOT;
+#else
     static const char *const places[] = {DATA "/GTAVI-MODS", DATA "/GTAVI-MODS/mods",
                                          DATA "/GTAVI-MODS-apagados", DATA "/GTAVI-MODS-apagados/mods"};
     char path[512];
@@ -41,6 +44,7 @@ static const char *home(void) {
         if (!stat(path, &st) && S_ISDIR(st.st_mode)) return places[i];
     }
     return places[0];
+#endif
 }
 
 static int make_folders(const char *file) {
