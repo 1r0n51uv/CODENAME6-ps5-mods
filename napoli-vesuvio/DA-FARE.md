@@ -2,10 +2,12 @@
 
 I dati tecnici sono in [`docs/ps5.md`](../docs/ps5.md), sezione "Vestiti e texture".
 
-## 1. Provare il plugin 0.1.1 (serve la console)
+## 1. Provare il plugin 0.1.2 (serve la console)
 
 - [ ] Gioco chiuso, sostituire `/data/GTAVI-MODS/PoloNapoli.asi`. Chiedere prima a chi possiede la console.
 - [ ] Mettere la polo al primo tentativo, toglierla, rimetterla.
+- [ ] Il gioco non deve rallentare durante la ricerca.
+- [ ] Un `polo.bin` in `/data/GTAVI-MODS/PoloNapoli/`: leggerlo passa dal disco del loader, mai provato.
 - [ ] Cambio abito, ricarica della partita, riavvio del gioco.
 - [ ] Guardare se qualche passante indossa la stessa polo o la giacca di cui usiamo l'immagine: la vedrebbe cambiare anche lui.
 

@@ -1,7 +1,12 @@
 # Versioni
 
-## Plugin 0.1.1 – 2027-01-01
+## Plugin 0.1.2 – 2027-01-01
 Da provare su console.
+- La ricerca non rallenta più il gioco: lavora al massimo 0,7 millisecondi per fotogramma, guarda un punto ogni 64 KB invece che ogni 4 KB e parte dalla zona dove stava l'immagine.
+- Un disegno proprio si mette in `PoloNapoli/polo.bin`, accanto al plugin. Se manca o non va bene si usa quello incluso.
+
+## Plugin 0.1.1 – 2027-01-01
+**Provata su console** (01.003.001): la grafica appare, ma la ricerca rallenta il gioco (fermi fino a 113 ms).
 - Se il gioco tarda a rimettere la polo, riprova fino a tre volte prima di rinunciare.
 - Ricerca più veloce: non si ferma più un fotogramma per ogni zona di memoria, e finisce appena l'immagine è dipinta. Un avviso dice che sta cercando.
 - Togliendola e rimettendola subito la ritrova nei posti di prima.

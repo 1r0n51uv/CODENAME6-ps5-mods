@@ -15,8 +15,9 @@ constexpr u64 OGGETTO = 0xe87c1c8;
 constexpr u32 POLO = 0x9f2b55c2, POLO_MADRE = 0xa3f5b74c, TSHIRTS = 0xb7174333, TINTA = 0xa7c8d8e0, STRATO = 0xdf372e92;
 constexpr u32 SENZA_TINTA = 0xfcef23e3, STATI[2] = {0xc6aad2b1, 0x8b3a54bc};
 constexpr u64 IMMAGINE = 0x8fa8e2faab6f1938;            // la giacca che nessuno indossa: 2048x2048, BC1 sRGB
+constexpr u64 BLOCCO = 0x10000, DA_QUI = 0x80000000000, FINO = 0x7fff00000000;   // le texture grandi partono a multipli di 64 KB; sulla console erano in 0x80085400000
 constexpr u32 POSTI = 35000, VOCI = 0x90000, TASTO = 0x74;
-constexpr u32 PAGINA = 4096, PAGINE_A_GIRO = 6000, GIRI = 3, CONTROLLO_MS = 2000, RICERCA_MS = 10000, ATTESA_MS = 3000, PROVE = 3, PESO_ZONA = 64, TROVATE = 32;
+constexpr u32 PAGINA = 4096, TEMPO_US = 700, PEZZO = 0x8000, GIRI = 3, CONTROLLO_MS = 2000, RICERCA_MS = 10000, ATTESA_MS = 3000, PROVE = 3, TROVATE = 32;
 
 struct Scheda {                                         // 0x58 byte
     u32 nome, madre, posti, stati; u64 stato; u32 categoria, tinta, tinte, strato; u8 resto[0x30];
@@ -91,8 +92,48 @@ void rimetti_scheda() {
     riga().s("scheda rimessa com'era").log();
 }
 
+// ---- il disegno: quello in PoloNapoli/polo.bin, accanto al plugin, se c'e' ed e' buono; altrimenti quello incluso ----
+constexpr u32 DISEGNO = 0x2c0000;
+constexpr u64 FIRMA = 0x3150414e4f4c4f50;               // "POLONAP1", nei primi byte del file: li' la texture non ha niente
+HMODULE g_modulo;
+alignas(64) u8 g_mio[DISEGNO];
+const u8* g_disegno = g_polo;
+bool leggi_file(const char16_t* nome) {
+    void* const f = CreateFileW(nome, 0x80000000, 1, nullptr, 3, 0, nullptr);
+    if (f == reinterpret_cast<void*>(~0ull)) return riga().s("nessun polo.bin, uso il disegno incluso").log(), false;
+    long long misura = 0;
+    bool ok = GetFileSizeEx(f, &misura) && misura == DISEGNO;
+    for (u32 o = 0, n = 0x20000; ok && o < DISEGNO; o += n) {
+        u32 letti = 0;
+        ok = ReadFile(f, g_mio + o, n = DISEGNO - o < n ? DISEGNO - o : n, &letti, nullptr) && letti == n;
+    }
+    CloseHandle(f);
+    u64 firma;
+    memcpy(&firma, g_mio, 8);
+    ok = ok && firma == FIRMA;
+    if (ok) riga().s("uso il disegno di polo.bin").log();
+    else riga().s("polo.bin non va bene, uso il disegno incluso").avviso();
+    return ok;
+}
+void scegli_disegno() {
+    char16_t nome[260];
+    const char16_t* const coda = u"\\polo.bin";            // al posto di ".asi"
+    u32 n = GetModuleFileNameW(g_modulo, nome, 240);
+    if (n <= 4 || n >= 240) return;
+    n -= 4;
+    for (u32 i = 0; i == 0 || coda[i - 1]; i++) nome[n + i] = coda[i];
+    if (leggi_file(nome)) g_disegno = g_mio;
+}
+
 // ---- texture ----
-u64 impronta(const u8* p, u64 n) { u64 h = 0xcbf29ce484222325; while (n--) h = (h ^ *p++) * 0x100000001b3; return h; }
+// Il lavoro si ferma dopo TEMPO_US per fotogramma: leggere la memoria video e' lento, e la 0.1.1 rallentava il gioco.
+long long g_da;
+void comincia_tempo() { QueryPerformanceCounter(&g_da); }
+void pausa() {
+    long long ora;
+    QueryPerformanceCounter(&ora);
+    if (ora - g_da >= TEMPO_US * 10) scriptWait(0), comincia_tempo();      // un conto ogni 100 ns
+}
 struct Posto { u64 a; u32 livello; } g_posti[TROVATE];
 u32 g_quanti;
 bool scrivibile(u64 a, u64 n) {
@@ -106,56 +147,77 @@ bool scrivibile(u64 a, u64 n) {
     return true;
 }
 void pubblica(u64 a, u64 n) { for (u64 p = a & ~63ull; p < a + n; p += 64) asm volatile("clflush %0" : "+m"(*reinterpret_cast<volatile u8*>(p))); asm volatile("mfence" ::: "memory"); }
+u64 testa_di(u64 a) { return *reinterpret_cast<const volatile u64*>(a); }
+// L'impronta si calcola a pezzi, 8 byte per lettura; fra un pezzo e l'altro la zona puo' sparire, quindi si ricontrolla.
+bool e_la_giacca(u64 a, const Livello& l) {
+    u64 h = 0xcbf29ce484222325;
+    for (u32 o = 0; o < l.misura; o += PEZZO) {
+        const u32 n = l.misura - o < PEZZO ? l.misura - o : PEZZO;
+        pausa();
+        if (!scrivibile(a + o, n)) return false;
+        for (u32 i = 0; i < n; i += 8) { u64 v = testa_di(a + o + i); for (int k = 0; k < 8; k++, v >>= 8) h = (h ^ (v & 255)) * 0x100000001b3; }
+    }
+    return h == l.impronta && scrivibile(a, l.misura) && testa_di(a) == l.testa;
+}
 // Sovrascrive il livello in A solo se ci sono ancora tutti e soli i byte della giacca.
 bool dipingi(u64 a, const Livello& l) {
-    if (!scrivibile(a, l.misura) || impronta(reinterpret_cast<const u8*>(a), l.misura) != l.impronta) return false;
-    memcpy(reinterpret_cast<void*>(a), g_polo + l.da, l.misura);
+    if (!scrivibile(a, 8) || testa_di(a) != l.testa || !e_la_giacca(a, l)) return false;
+    memcpy(reinterpret_cast<void*>(a), g_disegno + l.da, l.misura);
     pubblica(a, l.misura);
     return true;
 }
-void prova(u64 pagina, u64 testa) {
-    for (const Ancora& k : ANCORE) {
-        if (testa != k.testa || g_quanti == TROVATE || (k.impronta && impronta(reinterpret_cast<const u8*>(pagina), PAGINA) != k.impronta)) continue;
-        const Livello& l = LIVELLI[k.livello];
-        const u64 a = pagina - (k.da - l.da);
+// BASE sembra l'inizio della giacca: si provano tutti i suoi livelli.
+void trovata(u64 base) {
+    for (u32 i = 0; i < sizeof LIVELLI / sizeof *LIVELLI && g_quanti < TROVATE; i++) {
+        const Livello& l = LIVELLI[i];
+        const u64 a = base + l.da;
         bool gia = false;
-        for (u32 i = 0; i < g_quanti; i++) gia = gia || g_posti[i].a == a;
-        if (gia) continue;
-        const bool ok = dipingi(a, l);
-        riga().s("livello ").d(l.lato).s(" in ").x(a).s(ok ? " dipinto" : " trovato ma diverso dall'atteso").log();
-        if (ok) g_posti[g_quanti++] = {a, k.livello};
+        for (u32 k = 0; k < g_quanti; k++) gia = gia || g_posti[k].a == a;
+        if (gia || !dipingi(a, l)) continue;
+        riga().s("livello ").d(l.lato).s(" in ").x(a).s(" dipinto").log();
+        g_posti[g_quanti++] = {a, i};
     }
 }
 u64 g_lette, g_regioni;
 bool intera() { for (u32 i = 0; i < g_quanti; i++) if (LIVELLI[g_posti[i].livello].lato == 2048) return true; return false; }
-// Una passata su tutta la memoria scrivibile, a pezzi: si guarda solo l'inizio di ogni pagina. I sei livelli stanno in un
-// blocco solo (visto su console): se TUTTA e' falso ci si ferma appena ci sono.
-void cerca(bool tutta) {
-    g_lette = g_regioni = 0;
-    u32 peso = 0;
-    for (u64 a = 0x10000; a < 0x7fff00000000 && !g_premuto;) {
-        if (!tutta && g_quanti >= sizeof LIVELLI / sizeof *LIVELLI && intera()) return;
-        if (peso >= PAGINE_A_GIRO) peso = 0, scriptWait(0);
+bool tutti() { return g_quanti >= sizeof LIVELLI / sizeof *LIVELLI && intera(); }
+// Guarda la memoria scrivibile da A a META. Di ogni blocco da 64 KB bastano due letture: l'inizio (dove partono i livelli
+// grandi) e +0x2000 (dove sta il livello 64 se il blocco e' l'inizio della texture).
+void cerca_fra(u64 a, u64 meta, bool tutta) {
+    while (a < meta && !g_premuto && (tutta || !tutti())) {
+        pausa();
         Regione r{};
-        if (!VirtualQuery(reinterpret_cast<void*>(a), &r, sizeof r) || !r.misura) break;
+        if (!VirtualQuery(reinterpret_cast<void*>(a), &r, sizeof r) || !r.misura) return;
         const u64 fine = r.base + r.misura;
-        peso += PESO_ZONA;
         if (r.stato != 0x1000 || r.permessi != 4 || r.tipo == 0x1000000) { a = fine; continue; }
         g_regioni++;
-        u64 p = (a + PAGINA - 1) & ~u64{PAGINA - 1};
-        // dopo la pausa la zona si chiede di nuovo: puo' essere cambiata
-        for (; p + PAGINA <= fine && peso < PAGINE_A_GIRO; p += PAGINA, peso++, g_lette++) prova(p, *reinterpret_cast<const volatile u64*>(p));
-        a = p + PAGINA <= fine ? p : fine;
+        u64 p = (a + BLOCCO - 1) & ~(BLOCCO - 1), base = 0;
+        // dopo ogni gruppo la zona si chiede di nuovo: puo' essere cambiata
+        for (u32 n = 0; p + 0x2008 <= fine && n < 64 && !base; p += BLOCCO, n++, g_lette++) {
+            const u64 t = testa_di(p);
+            for (const Livello& l : LIVELLI) if (l.da % BLOCCO == 0 && t == l.testa) base = p - l.da;
+            if (testa_di(p + LIVELLI[0].da) == LIVELLI[0].testa) base = p;
+        }
+        if (base) trovata(base);
+        a = p + 0x2008 <= fine ? p : fine;
     }
+}
+// Prima la zona dove stava sulla console, poi il resto. I sei livelli stanno in un blocco solo: se TUTTA e' falso ci si ferma li'.
+void cerca(bool tutta) {
+    g_lette = g_regioni = 0;
+    comincia_tempo();
+    cerca_fra(DA_QUI, FINO, tutta);
+    cerca_fra(0x10000, DA_QUI, tutta);
 }
 // Il gioco puo' aver ricaricato i suoi byte al posto dei nostri: si ridipinge. Dice quanti posti sono ancora buoni.
 u32 ripassa() {
+    comincia_tempo();
     u32 buoni = 0;
     for (u32 i = 0; i < g_quanti;) {
         const Livello& l = LIVELLI[g_posti[i].livello];
         const u64 a = g_posti[i].a;
         u8 testa[64];
-        bool nostro = memRead(reinterpret_cast<void*>(a), testa, 64) && !memcmp(testa, g_polo + l.da, 64);
+        bool nostro = memRead(reinterpret_cast<void*>(a), testa, 64) && !memcmp(testa, g_disegno + l.da, 64);
         if (!nostro && dipingi(a, l)) nostro = true, riga().s("livello ").d(l.lato).s(" ridipinto").log();
         if (nostro) buoni++, i++; else g_posti[i] = g_posti[--g_quanti];
     }
@@ -212,7 +274,7 @@ bool metti() {
         scriptWait(1000);
         // rimessa dopo averla tolta: in memoria ci sono ancora i nostri byte, non quelli della giacca
         if (ripassa() && intera()) g_ripensaci = true; else cerca(false);
-        riga().s("giro ").d(i).s(": ").d(g_regioni).s(" zone, ").d(g_lette).s(" pagine, ").d(g_quanti).s(" livelli").log();
+        riga().s("giro ").d(i).s(": ").d(g_regioni).s(" zone, ").d(g_lette).s(" blocchi, ").d(g_quanti).s(" livelli").log();
         if (g_quanti) { riga().s("polo dipinta").avviso(); return true; }
     }
     if (g_premuto) g_premuto = false, riga().s("interrotta").log();
@@ -221,7 +283,8 @@ bool metti() {
 }
 
 void script() {
-    riga().s("0.1.1 caricata, touchpad + triangolo la mette e la toglie").log();
+    riga().s("0.1.2 caricata, touchpad + triangolo la mette e la toglie").log();
+    scegli_disegno();
     bool addosso = false;
     u32 poi = 0;
     for (;; scriptWait(0)) {
@@ -249,7 +312,7 @@ void tasto(u32 k, u16, u8, int, int, int prima, int su) {
 }
 
 ENTRATA(HMODULE modulo, u32 motivo, void*) {
-    if (motivo == 1) keyboardHandlerRegister(&tasto), scriptRegister(modulo, &script);
+    if (motivo == 1) g_modulo = modulo, keyboardHandlerRegister(&tasto), scriptRegister(modulo, &script);
     if (motivo == 0) rimetti_scheda(), keyboardHandlerUnregister(&tasto), scriptUnregister(modulo);
     return 1;
 }

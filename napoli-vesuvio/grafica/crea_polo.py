@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """Crea build/napoli-vesuvio/polo.bin: la texture della polo, 2048x2048 BC1 nel formato esatto della PS5, e grafica/anteprima_polo.png.
+crea_polo.py [disegno.png]: con un PNG quadrato usa quello al posto del disegno scritto qui (modello e guida: modello.py).
 Serve Pillow e numpy. Le zone vengono dal rilievo della polo del gioco (misure a occhio su 512 px): se in gioco sono spostate, si cambiano qui."""
+import sys
 from pathlib import Path
 import numpy as np
 from PIL import Image, ImageDraw
@@ -28,11 +30,17 @@ def polo():
 
 def piccolo(o): n = o.size; return o[p.BY[:n], p.BX[:n]].astype("<u8").tobytes()
 if __name__ == "__main__":
-    im = polo(); out = bytearray(TUTTO)
+    im = polo()
+    if len(sys.argv) > 1:
+        g = Image.open(sys.argv[1]).convert("RGBA")
+        if g.width != g.height: sys.exit(f"serve un PNG quadrato, meglio {N}x{N}: questo e' {g.width}x{g.height}")
+        im = Image.new("RGBA", g.size, AZZURRO); im.alpha_composite(g); im = im.convert("RGB").resize((N, N), Image.LANCZOS)   # dove e' trasparente resta azzurro
+    out = bytearray(TUTTO)
+    out[:8] = b"POLONAP1"                                             # la firma che il plugin cerca in polo.bin
     for w, da in LIVELLI.items():
         e = p.codifica(np.asarray(im if w == N else im.resize((w, w), Image.BOX)))
         b = p.arrotola(e) if w >= 512 else piccolo(e); assert da + len(b) <= TUTTO; out[da:da + len(b)] = b
     a = p.decodifica(p.srotola(bytes(out[0xb0000:0x2b0000]), N, N))
-    err = float(np.abs(a.astype(int) - np.asarray(im).astype(int)).mean()); assert err < 5, err
+    err = float(np.abs(a.astype(int) - np.asarray(im).astype(int)).mean()); assert len(sys.argv) > 1 or err < 5, err
     (O / "polo.bin").write_bytes(out); Image.fromarray(a).resize((1024, 1024), Image.LANCZOS).save(Q / "anteprima_polo.png", optimize=True)
     print("build/napoli-vesuvio/polo.bin, errore medio", round(err, 2))

@@ -5,7 +5,7 @@ Mod per GTA VI su PS5, scritte in Lua e caricate da [VIModLoader](https://github
 | Mod | Cosa fa | Versione | Stato |
 |---|---|---|---|
 | [gps-hud](gps-hud/) | Il percorso della minimappa sulla strada: frecce a lato, da regolare con un menu in gioco | 0.7.0 | 0.6.0 provata su console; 0.7.0 da confermare |
-| [napoli-vesuvio](napoli-vesuvio/) | Polo azzurra per Jason, con il Vesuvio sul petto e NAPOLI sulla schiena | plugin 0.1.1 | 0.1.0 provata su console; non ancora nella sorgente |
+| [napoli-vesuvio](napoli-vesuvio/) | Polo azzurra per Jason, con il Vesuvio sul petto e NAPOLI sulla schiena | plugin 0.1.2 | 0.1.1 provata su console; non ancora nella sorgente |
 | [_modello](_modello/) | Punto di partenza per una mod nuova | 0.1.0 | solo test simulati |
 
 Solo per giocatore singolo, su una console con jailbreak e con la propria copia del gioco. **Mai online.** Fai un backup dei salvataggi prima di provare: il gioco può chiudersi.
