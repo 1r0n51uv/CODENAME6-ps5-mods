@@ -14,7 +14,7 @@ In ordine: ogni passo dipende da quello prima. I dati tecnici sono in [`docs/ps5
 **Riuscito se** il rapporto contiene `SCHEDA` per giacca `c7192c60` e pantaloni `f2038834`.
 **Se non le trova:** la tabella forse non è ordinata per nome. Ripartire dai byte `ZONA` del rapporto.
 
-**Dal giro della 0.1.0 (2027-01-01):** l'oggetto delle schede risulta a `0xe87c1c8`, con un indice a `+0x10` e un elenco a `+0x20`, 26167 voci, forse in blocchi da 2048 (**dedotto**). La funzione che cerca una scheda dovrebbe essere a `0x7c6a30`. Ora serve il giro della 0.2.0.
+**Dai giri della 0.1.0 e 0.2.0 (console, 2027-01-01, 01.003.001):** oggetto delle schede a `0xe87c1c8`; `+8` posti (35000), `+0xc` schede presenti (circa 22000, cambia durante il gioco), `+0x10` puntatore alle schede in fila da 0x58 byte, `+0x20` puntatore a una tabella con voci da 12 byte: nome, posto della scheda, contatore. Il significato del posto è **dedotto** dai byte. Il codice del gioco (`0x7c6a30`) non è leggibile dalla sonda.
 
 ## 2. Controllare le schede
 

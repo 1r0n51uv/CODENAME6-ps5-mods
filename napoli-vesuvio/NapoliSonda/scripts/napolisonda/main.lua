@@ -1,11 +1,12 @@
 -- Sonda in sola lettura: cerca la scheda della polo che Jason ha addosso e scrive un rapporto. Non cambia nulla nel gioco.
--- Si puo' cambiare maglia mentre gira: ogni maglia nuova viene cercata. L'oggetto delle schede e' a OBJECT, con un
--- indice a +0x10 e un elenco diviso in blocchi a +0x20. Come sono fatti dentro e' una deduzione, quindi qui non si
--- suppone niente: si scorrono i byte cercando il nome, e una scheda vale solo se ha la categoria giusta.
-local OBJECT, LOOKUP = 0xe87c1c8, 0x7c6a30                  -- 01.003.001: oggetto e funzione che cerca una scheda
+-- Si puo' cambiare maglia mentre gira: ogni maglia nuova viene cercata.
+-- OBJECT, visto sulla console con la 0.2.0: +8 posti, +0xc numero di schede, +0x10 puntatore alle schede in fila (88
+-- byte l'una), +0x20 puntatore a una tabella di voci da 12 byte: nome, posto della scheda, contatore.
+local OBJECT = 0xe87c1c8                                    -- 01.003.001
 -- Non si sa in quale categoria il gioco mette le polo: si guardano tutte queste.
 local KINDS = {[0xb7174333] = "tshirts", [0x1b3e549c] = "shirts", [0xd0c4e8d3] = "altshirts", [0x690ffee0] = "sweatshirts"}
-local CARD, STATE, PAGE, BLOCK = 0x58, 0xb8, 4096, 2048
+local CARD, STATE, PAGE = 0x58, 0xb8, 4096
+local SLOTS, TABLE = 35000, 0x90000                         -- piu' di cosi' non si legge
 local MOST, LOOK_MS, LOOKS, TOPS = 4000, 10000, 180, 8       -- letture per ricerca; ogni quanto, quante volte e quante maglie
 local out, reads = {}, 0
 local function say(...)
@@ -25,13 +26,6 @@ end
 local function u32(s, o) return (string.unpack("<I4", s, o + 1)) end
 local function u64(s, o) return (string.unpack("<I8", s, o + 1)) end
 local function hex(s) return (s:gsub(".", function(c) return string.format("%02x", c:byte()) end)) end
-local function dump(what, a, n)
-  for o = 0, n - 1, 0x80 do
-    local s = rd(a + o, 0x80)
-    say("%s %x: %s", what, a + o, s and hex(s) or "non leggibile")
-    if not s then return end
-  end
-end
 local function card(id, a, c)
   say("SCHEDA %08x in %x: %s", id, a, hex(c))
   local n, st = u32(c, 0xc), u64(c, 0x10)
@@ -41,51 +35,41 @@ local function card(id, a, c)
     say("  STATO %d: %s", i, hex(s))
   end
 end
--- La scheda di ID fra A e A + SIZE, o nil. Gli altri punti in cui compare il nome finiscono nel rapporto.
-local function scan(what, a, size, id, kind, hits)
-  local want, got = string.pack("<I4", id), 0
+-- Ogni punto fra A e A + SIZE in cui compare ID: chiama SEE(indirizzo) e si ferma se risponde qualcosa.
+local function scan(a, size, id, see)
+  local want = string.pack("<I4", id)
   for o = 0, size - 1, PAGE do
     local s = rd(a + o, PAGE)
-    got = got + (s and 1 or 0)
     local at = s and s:find(want, 1, true)
     while at do
-      local where = a + o + at - 1
-      local c = (at - 1) % 4 == 0 and rd(where, CARD)
-      if c and u32(c, 0x18) == kind then return where, c end
-      if c and hits.n < 8 then
-        hits.n = hits.n + 1
-        say("NOME %08x in %x (%s +%x): %s", id, where, what, where - a, hex(c))
-      end
+      local where, c = see(a + o + at - 1)
+      if where then return where, c end
       at = s:find(want, at + 1, true)
     end
   end
-  if got == 0 then say("%s %x non leggibile", what, a) end
 end
 local first = true
 local function find(id, kind)
   reads = 0
-  local o, hits = rd(OBJECT, 0x80), {n = 0}
+  local o = rd(OBJECT, 0x28)
   if not o then say("OGGETTO non leggibile") return end
-  local index, list = u64(o, 0x10), u64(o, 0x20)
-  if first then
-    first = false
-    say("OGGETTO %x: %s", OBJECT, hex(o))
-    dump("FUNZIONE", LOOKUP, 0x300) dump("INDICE", index, 0x100) dump("ELENCO", list, 0x100)
+  if first then first = false say("OGGETTO %x: %s", OBJECT, hex(o)) end
+  local slots, cards, names = math.min(u32(o, 8), SLOTS), u64(o, 0x10), u64(o, 0x20)
+  local function good(a)
+    local c = (a - cards) % CARD == 0 and rd(a, CARD)
+    if c and u32(c, 0) == id and u32(c, 0x18) == kind then return a, c end
   end
-  -- l'elenco puo' essere una fila di puntatori a blocchi, oppure le schede stesse
-  local heads, blocks = rd(list, 0x200), 0
-  for i = 0, heads and 63 or -1 do
-    local p = u64(heads, i * 8)
-    if not pointer(p) or p % 8 ~= 0 then break end
-    blocks = blocks + 1
-    local a, c = scan("blocco " .. i, p, BLOCK * CARD, id, kind, hits)
-    if a then return a, c end
-  end
-  if blocks == 0 and pointer(list) then
-    local a, c = scan("elenco", list, 30000 * CARD, id, kind, hits)
-    if a then return a, c end
-  end
-  if pointer(index) then return scan("indice", index, 35000 * 16, id, kind, hits) end
+  -- prima la tabella dei nomi, che dice il posto; poi, se non basta, tutte le schede
+  local a, c = scan(names, TABLE, id, function(w)
+    local s = rd(w, 8)
+    local n = s and u32(s, 4)
+    if not n or n >= SLOTS then return end
+    say("VOCE %08x in %x: posto %d", id, w, n)
+    return good(cards + n * CARD)
+  end)
+  if a then return a, c end
+  say("dalla tabella no: guardo tutti i %d posti", slots)
+  return scan(cards, slots * CARD, id, good)
 end
 -- La scheda e quelle da cui eredita (la "madre" a +4).
 local function read_top(id, kind)
