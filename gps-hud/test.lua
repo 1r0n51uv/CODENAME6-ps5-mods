@@ -31,7 +31,9 @@ local gid=fake.mod_vh.native_id("MISC::GET_GROUND_Z_AND_NORMAL_FOR_3D_COORD")
 local gcalls=0
 I[gid]=function(at,z,n) gcalls=gcalls+1 if not ground then return false end
   local g=10+0.05*at.y if g>at.z then return false end z:set_f32(0,g) n:set_f32(0,0.0) n:set_f32(4,-0.05) n:set_f32(8,1.0) return true end
-local function text() for _,d in ipairs(fake.draws) do if (d.kind or d[1])=="text" then return d.text or d[2] end end end
+-- l'avviso all'avvio non conta, tranne nelle sue prove
+local function hello(s) return s:find("caricata",1,true) or s=="touchpad + croce: menu" end
+local function text() for _,d in ipairs(fake.draws) do if (d.kind or d[1])=="text" and not hello(d.text or d[2]) then return d.text or d[2] end end end
 fake.frame(3); check("senza percorso nessuna freccia",#polys()==0,text())
 slots[0]=build(); fake.frame(60)
 check("con segnaposto appaiono frecce",#polys()>=6,text())
@@ -104,7 +106,7 @@ fake.press("F8") fake.frame(60) dump("frecce-svolta") check("tasto: riaccende",t
 fresh() local ig fake.ray=function(a,b,o) ig=o.ignore end cam={x=0.0,y=0.2,z=11.5} fake.frame(20) check("dall'interno la tua auto non copre",ig==car)
 cam={x=0.0,y=-6.0,z=12.5} fake.frame(20) check("da fuori la tua auto copre",ig~=car)
 -- ===== 0.5: menu
-local function texts() local o={} for _,d in ipairs(fake.draws) do if (d.kind or d[1])=="text" then o[#o+1]=d.text or d[2] end end return table.concat(o,"|") end
+local function texts(all) local o={} for _,d in ipairs(fake.draws) do if (d.kind or d[1])=="text" and (all or not hello(d.text or d[2])) then o[#o+1]=d.text or d[2] end end return table.concat(o,"|") end
 local function tap(k,n) for _=1,n or 1 do fake.pad_state={[k]=true} fake.frame(2) fake.pad_state={} fake.frame(2) end end
 FILE="{}" fresh() fake.pad_state={} fake.frame(60) check("di base la riga di stato e' spenta",texts()=="" and #polys()>=6)
 fake.pad_state={a=true} fake.press("F7") fake.frame(3) check("F7 apre il menu",texts():find("Modo|<  frecce  >",1,true),texts())
@@ -127,6 +129,13 @@ for m=1,2 do fake.press("F7") fake.frame(2) for _=1,15 do tap("right") tap("left
 check("tutte le righe si cambiano senza errori",not texts():find("ERRORE"),texts())
 FILE='{"settings":{"SIDE":"rotto","SIZE":999,"START":"boh","HIDE_BEHIND":3,"DEBUG":true}}' fresh() fake.frame(60) check("salvataggio rovinato: parte lo stesso",#polys()>=4 and text():find("frecce"),text())
 fake.pad_state=nil fake.press("F7") fake.frame(2) check("senza controller non resta bloccato",not texts():find("Modo"))
+-- ===== 0.7: avviso all'avvio e logo
+local function images() local n=0 for _,d in ipairs(fake.draws) do if d.kind=="image" then n=n+1 end end return n end
+FILE="{}" fresh() N["CAM::IS_SCREEN_FADED_OUT"]=function() return true end N["CAM::IS_SCREEN_FADED_IN"]=function() return false end
+fake.frame(600) check("avviso: non durante il caricamento",texts(true)=="",texts(true))
+N["CAM::IS_SCREEN_FADED_OUT"]=function() return false end fake.frame(60)
+check("avviso: quando la partita si vede, con il logo",texts(true):find("GPS HUD PS5 0.7.0 caricata",1,true) and images()==1,texts(true)) dump("avviso")
+fake.frame(600) check("avviso: poi sparisce e non torna",texts(true)=="" and images()==0,texts(true))
 -- ===== 0.6: orientamento e dimensione
 local function look(set) FILE='{"settings":{'..set..'}}' fresh() fake.pad_state={} fake.frame(60)
   local a,b,c,e=9,-9,9,-9 for i=1,2 do local p,q,r,s=bounds(polys()[i]) a=math.min(a,p) b=math.max(b,q) c=math.min(c,r) e=math.max(e,s) end

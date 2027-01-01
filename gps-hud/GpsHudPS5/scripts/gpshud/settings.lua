@@ -14,7 +14,7 @@ S.rows = {
   {key = "SIZE", label = "Dimensione", from = 0.6, to = 6, step = 0.2, unit = "m", only = "frecce"},
   {key = "ROTATE", label = "Ruota", from = -180, to = 180, step = 5, unit = "°", only = "frecce"},
   {key = "YAW", label = "Gira verso la strada", from = -180, to = 180, step = 5, unit = "°", only = "frecce"},
-  {key = "PITCH", label = "Inclina in avanti", from = -90, to = 90, step = 5, unit = "°", only = "frecce"},
+  {key = "PITCH", label = "Inclina in avanti", from = -180, to = 180, step = 5, unit = "°", only = "frecce"},
   {key = "SPACING", label = "Una freccia ogni", from = 8, to = 60, step = 2, unit = "m", only = "frecce"},
   {key = "OPACITY", label = "Opacità", from = 0.1, to = 1, step = 0.05, percent = true, only = "frecce"},
   {key = "MAX_DIST", label = "Visibile fino a", from = 40, to = 170, step = 10, unit = "m"},
