@@ -46,6 +46,20 @@ Ultimo aggiornamento: 1 gennaio 2027. Console di prova: firmware 14.42, gioco 01
 - PS5 Exporter, PS5 Home Assistant e Prospero Gallery sono il codice degli autori, senza modifiche: ricompilati da zero, hanno lo stesso SHA-256 degli ELF presi dalla console il 1 gennaio 2027.
 - VIModLoader tiene le mod spente in `/data/GTAVI-MODS-apagados`: l'installatore aggiorna la mod dove la trova. Codice.
 
+## Vestiti e texture
+
+Gioco 01.003.001. Letto sulla console con NapoliSonda 0.3.0, salvo dove è scritto "dedotto".
+
+- **Oggetto delle schede** a `0xe87c1c8` (vale solo per questa versione): `+8` posti (35000), `+0xc` schede presenti, `+0x10` puntatore alle schede in fila, `+0x20` puntatore alla tabella dei nomi, voci da 12 byte: nome, posto, contatore.
+- **Scheda** (0x58 byte): nome `+0`, madre `+4`, numero di stati `+8` e `+0xc`, puntatore agli stati `+0x10`, categoria `+0x18`, tavolozza `+0x1c`, tinte `+0x20`, strato `+0x24`. Senza stati eredita quelli della madre (dedotto).
+- **Stato** (0xb8 byte): nome `+0`, immagine `+0x10`, rilievo `+0x18`, materiale `+0x20`.
+- **Polo** `9f2b55c2`, madre `a3f5b74c`: nessuno stato suo. L'immagine della madre è una maschera per la tinta, non il colore vero.
+- **`.ttpf`**: intestazione di 16 byte, N righe da 16, poi N nomi da 8. I livelli piccoli vengono prima di quelli grandi.
+- **`textureReplace` del loader** vale solo per le immagini dell'interfaccia.
+- **Cambiare la grafica di un capo funziona** (PoloNapoli 0.1.0, console, 2027-01-01): la polo ha ricevuto due stati suoi con un'immagine 2048×2048 di un altro capo, poi i pixel di quell'immagine sono stati riscritti in memoria. I livelli stanno in un blocco solo, nello stesso ordine del file, in memoria scrivibile dal plugin.
+- **`pedWornEquip`** la prima volta può dire di no perché il capo non è ancora caricato: riprovare.
+- **Plugin `.asi`**: può scrivere con `memWrite`, al massimo 4096 byte per volta; da Lua si legge soltanto.
+
 ## Trappole
 
 - **"Lua mods: 0 of 0 running" nel log:** ViceLua cerca in `mods\scripts`, accanto a sé. Fino alla 0.36.1 VIModLoader, se quella cartella mancava, leggeva `scripts`; la 0.36.2 non lo fa più (`port/pe/win_path.cpp`). Le mod Lua vanno quindi in `<Cartella>/mods/scripts/<id>/`. Il messaggio è visto su console il 1 gennaio 2027; la causa è Codice.

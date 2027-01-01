@@ -8,7 +8,7 @@ local R = require("route")
 local camera = require("camera")
 local gps = require("gps")
 
-local NAME = "GPS HUD PS5 0.6.0"
+local NAME = "GPS HUD PS5 0.7.0"
 local GROUND = vh.native_id("MISC::GET_GROUND_Z_AND_NORMAL_FOR_3D_COORD")
 local PAUSED = 0x720E1FEEB8C2F549       -- la stessa funzione che VIModLoader usa per riconoscere la pausa
 local OFF_ROUTE = 30        -- m: oltre, le frecce spariscono
@@ -16,6 +16,9 @@ local GROUND_A_FRAME = 4    -- ricerche del suolo per fotogramma
 local RETRY_MS = 700
 local SEEN_MS = 180         -- ogni quanto si ricontrolla se una freccia e' coperta
 local APPEAR_MS, HIDE_MS = 350, 160
+local HELLO_MS = 6000       -- quanto resta l'avviso all'avvio
+local got_logo, logo = pcall(vh.texture, "logo.png")
+if not got_logo then logo = nil end
 local status, last_logged, logged_at = "avvio", nil, 0
 local gz, gn = vh.buffer(16), vh.buffer(32)
 -- Prima della 0.31 ViceLua non allinea la memoria a 16 byte, e alcune funzioni del gioco cosi' si bloccano.
@@ -253,6 +256,27 @@ local function frame(now)
   return draw(r, at, car, vh.native("ENTITY::GET_ENTITY_SPEED", car), now)
 end
 
+-- VIModLoader all'avvio nomina solo ViceLua.asi: che la mod c'e' lo dice lei, quando la partita si vede.
+local hello_at, hello_done
+local function hello(now)
+  if hello_done then return end
+  if not hello_at then
+    if not vh.native("PLAYER::PLAYER_PED_ID") then return end
+    if vh.native("CAM::IS_SCREEN_FADED_OUT") and not vh.native("CAM::IS_SCREEN_FADED_IN") then return end
+    hello_at = now
+  end
+  local age = now - hello_at
+  if age >= HELLO_MS then hello_done = true return end
+  local seen = clamp(math.min(age / 300, (HELLO_MS - age) / 500), 0, 1)
+  local function ink(c, a) return c << 8 | math.floor(a * seen + 0.5) end
+  local x, y, w = 0.365, 0.06, 0.27
+  vh.draw.rect(x, y, w, 0.085, ink(0x0E1016, 0xD8))
+  vh.draw.rect(x, y, w, 0.004, ink(0xFF3FA4, 0xFF))
+  if logo then vh.draw.image(logo, x + 0.010, y + 0.014, 0.034, 0, seen) end
+  vh.draw.text(NAME .. " caricata", x + 0.053, y + 0.018, 0.026, ink(0xFFFFFF, 0xFF))
+  vh.draw.text("touchpad + croce: menu", x + 0.053, y + 0.050, 0.019, ink(0x9AA0AE, 0xFF))
+end
+
 local broken
 -- Ogni modifica si vede subito. Solo queste spostano i punti o ne cambiano il colore.
 local MOVES = {START = true, SIDE = true, SPACING = true, COLOR = true}
@@ -260,7 +284,7 @@ menu.start(function(key)
   if key and not MOVES[key] then return end
   instant_until = vh.ticks() + 600
   wipe()
-end)
+end, logo)
 vh.hotkey(cfg.KEY, function() if not broken then menu.toggle(vh.ticks()) end end)
 vh.hotkey(cfg.MODE_KEY, function()
   settings.change(settings.rows[1], 1, vh.ticks())
@@ -279,7 +303,7 @@ vh.on_frame(function()
     end
   end
   if not broken then
-    local ok, why = pcall(function() menu.frame(now) settings.tick(now) end)
+    local ok, why = pcall(function() menu.frame(now) settings.tick(now) hello(now) end)
     if not ok then broken, status = true, "ERRORE nel menu: " .. tostring(why) vh.log(status) end
   end
   if status and (cfg.DEBUG or broken) then

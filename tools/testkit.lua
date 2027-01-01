@@ -18,6 +18,7 @@ function kit.texts()
   for _, d in ipairs(kit.fake.draws) do if (d.kind or d[1]) == "text" then t[#t + 1] = d.text or d[2] end end
   return t
 end
+function kit.picture(id) for name, n in pairs(kit.fake.textures) do if n == id then return name end end end
 -- L'ultimo fotogramma in build/<mod>/NAME.tsv. tools/preview.py ne fa un'immagine.
 function kit.dump(name)
   local f = assert(io.open(out .. "/" .. name .. ".tsv", "w"))
@@ -25,6 +26,7 @@ function kit.dump(name)
     local k = d.kind or d[1]
     if k == "poly" then f:write("P\t", table.concat(d.points or d[2], " "), "\t", d.color or d[3], "\n")
     elseif k == "rect" then f:write(table.concat({"R", d.x or d[2], d.y or d[3], d.w or d[4], d.h or d[5], d.color or d[6]}, "\t"), "\n")
+    elseif k == "image" then f:write(table.concat({"I", d.x, d.y, d.w, d.opacity, kit.mod .. "/" .. (kit.picture(d.id) or "")}, "\t"), "\n")
     elseif k == "text" then f:write(table.concat({"T", d.x or d[3], d.y or d[4], d.size or d[5], d.color or d[6], d.align or d[7] or 0, d.text or d[2]}, "\t"), "\n") end
   end
   f:close()

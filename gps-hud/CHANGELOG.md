@@ -1,7 +1,13 @@
 # Versioni
 
-## 0.6.0 – 2027-01-01
+## 0.7.0 – 2027-01-01
 Da confermare su console.
+- "Inclina in avanti" arriva a 180° nei due versi.
+- All'avvio un avviso dice che la mod è caricata: VIModLoader nomina solo `ViceLua.asi`.
+- Logo nell'avviso, nel menu e in Payload Manager.
+
+## 0.6.0 – 2027-01-01
+**Provata su console:** la rotazione funziona.
 - Le frecce si possono ruotare dal menu in tre modi: "Ruota", "Gira verso la strada" e "Inclina in avanti".
 - La voce "Grandezza" ora si chiama "Dimensione".
 - Tolta la linea continua: in gioco non era fluida. Touchpad + □ ora accende e spegne le frecce.
