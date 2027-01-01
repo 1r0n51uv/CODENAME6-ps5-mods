@@ -123,7 +123,7 @@ void scegli_disegno() {
     n -= 4;
     const auto prova = [&](u32 da) { const char16_t* const coda = u"\\polo.bin"; for (u32 i = 0; i == 0 || coda[i - 1]; i++) nome[da + i] = coda[i]; return leggi_file(nome); };
     if (prova(n)) return;                               // nella cartella PoloNapoli, che ha il nome del plugin senza ".asi"
-    while (n && nome[n] != u'\\') n--;
+    do n--; while (n && nome[n] != u'\\');
     if (!prova(n)) riga().s("nessun polo.bin, uso il disegno incluso").log();   // oppure accanto al plugin
 }
 
