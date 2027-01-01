@@ -5,6 +5,7 @@ Mod per GTA VI su PS5, scritte in Lua e caricate da [VIModLoader](https://github
 | Mod | Cosa fa | Versione | Stato |
 |---|---|---|---|
 | [gps-hud](gps-hud/) | Il percorso della minimappa sulla strada: frecce in piedi o linea, con menu in gioco | 0.5.0 | 0.3.0 provata su console; 0.4.0 e 0.5.0 da confermare |
+| [napoli-vesuvio](napoli-vesuvio/) | Tuta azzurra "Napoli" per Jason. Per ora solo grafica e sonda: [cosa manca](napoli-vesuvio/DA-FARE.md) | 0.1.0 | non giocabile; solo test simulati |
 | [_modello](_modello/) | Punto di partenza per una mod nuova | 0.1.0 | solo test simulati |
 
 Solo per giocatore singolo, su una console con jailbreak e con la propria copia del gioco. **Mai online.** Fai un backup dei salvataggi prima di provare: il gioco può chiudersi.
