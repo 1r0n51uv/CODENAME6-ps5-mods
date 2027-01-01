@@ -1,7 +1,13 @@
 # Versioni
 
+## Plugin 0.1.0 – 2027-01-01
+Da provare su console. È la prima versione che scrive nella memoria del gioco.
+- Touchpad + triangolo mette la grafica del Napoli sulla polo `9f2b55c2`, e la toglie.
+- Scrive solo se scheda e texture sono esattamente quelle attese; altrimenti rimette com'era e avvisa.
+- Ridipinge se il gioco ricarica la texture; se Jason cambia maglia rimette la scheda originale.
+
 ## 0.3.0 – 2027-01-01
-Da provare su console.
+**Provata su console:** ha letto la polo indossata.
 - L'obiettivo è una polo, non più la tuta.
 - La sonda legge la scheda della maglia che Jason ha addosso (t-shirt e camicie, dove dovrebbero stare le polo) e quelle da cui eredita. Si può cambiare maglia mentre gira.
 - Legge le schede nel modo visto con la 0.2.0: la tabella dei nomi dà il posto, poi si va alla scheda.
