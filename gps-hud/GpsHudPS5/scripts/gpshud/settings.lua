@@ -1,6 +1,6 @@
 -- Le impostazioni: config.lua da' i valori di partenza, il menu li cambia, vh.store li conserva tra una partita e l'altra.
 local cfg = require("config")
-local S = {values = cfg, modes = {"frecce", "linea", "spento"}}
+local S = {values = cfg, modes = {"frecce", "spento"}}
 S.palette = {viola = 0xB45CFF, rosa = 0xFF3FA4, azzurro = 0x35B8FF, verde = 0x3DDC6E, arancio = 0xFF8A1F, giallo = 0xFFD52E,
              bianco = 0xFFFFFF}
 local SAVE_MS = 1500
@@ -11,12 +11,12 @@ S.rows = {
   {key = "START", label = "Modo", list = S.modes},
   {key = "SIDE", label = "Distanza dal centro", from = -12, to = 12, step = 0.5, unit = "m", only = "frecce"},
   {key = "HEIGHT", label = "Altezza da terra", from = 0.4, to = 8, step = 0.2, unit = "m", only = "frecce"},
-  {key = "SIZE", label = "Grandezza", from = 0.6, to = 6, step = 0.2, unit = "m", only = "frecce"},
+  {key = "SIZE", label = "Dimensione", from = 0.6, to = 6, step = 0.2, unit = "m", only = "frecce"},
+  {key = "ROTATE", label = "Ruota", from = -180, to = 180, step = 5, unit = "°", only = "frecce"},
+  {key = "YAW", label = "Gira verso la strada", from = -180, to = 180, step = 5, unit = "°", only = "frecce"},
+  {key = "PITCH", label = "Inclina in avanti", from = -90, to = 90, step = 5, unit = "°", only = "frecce"},
   {key = "SPACING", label = "Una freccia ogni", from = 8, to = 60, step = 2, unit = "m", only = "frecce"},
   {key = "OPACITY", label = "Opacità", from = 0.1, to = 1, step = 0.05, percent = true, only = "frecce"},
-  {key = "LINE_WIDTH", label = "Larghezza", from = 0.2, to = 5, step = 0.2, unit = "m", only = "linea"},
-  {key = "LINE_START", label = "Comincia a", from = 2, to = 40, step = 1, unit = "m", only = "linea"},
-  {key = "LINE_OPACITY", label = "Opacità", from = 0.1, to = 1, step = 0.05, percent = true, only = "linea"},
   {key = "MAX_DIST", label = "Visibile fino a", from = 40, to = 170, step = 10, unit = "m"},
   {key = "COLOR", label = "Colore", list = {"gioco", "viola", "rosa", "azzurro", "verde", "arancio", "giallo", "bianco"}},
   {key = "HIDE_BEHIND", label = "Nascondi dietro gli oggetti", switch = true},
@@ -78,6 +78,7 @@ function S.text(row)
   local v = cfg[row.key]
   if row.switch then return v and "sì" or "no" end
   if row.list then return v end
+  if row.unit == "°" then return string.format("%.0f°", v) end
   if row.percent then return string.format("%d%%", math.floor(v * 100 + 0.5)) end
   return string.format(row.step % 1 == 0 and "%.0f %s" or "%.1f %s", v, row.unit)
 end

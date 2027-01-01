@@ -1,4 +1,4 @@
--- GPS HUD PS5: il percorso della minimappa sulla strada, con frecce in piedi a destra o con una linea sull'asfalto.
+-- GPS HUD PS5: il percorso della minimappa sulla strada, con frecce a lato della strada.
 -- Ispirata a GPS HUD di garuspl (MIT, https://github.com/garuspl/gta6-gps-hud), riscritta in Lua per ViceLua + VIModLoader.
 local settings = require("settings")
 local cfg = settings.values
@@ -8,7 +8,7 @@ local R = require("route")
 local camera = require("camera")
 local gps = require("gps")
 
-local NAME = "GPS HUD PS5 0.5.1"
+local NAME = "GPS HUD PS5 0.6.0"
 local GROUND = vh.native_id("MISC::GET_GROUND_Z_AND_NORMAL_FOR_3D_COORD")
 local PAUSED = 0x720E1FEEB8C2F549       -- la stessa funzione che VIModLoader usa per riconoscere la pausa
 local OFF_ROUTE = 30        -- m: oltre, le frecce spariscono
@@ -16,7 +16,6 @@ local GROUND_A_FRAME = 4    -- ricerche del suolo per fotogramma
 local RETRY_MS = 700
 local SEEN_MS = 180         -- ogni quanto si ricontrolla se una freccia e' coperta
 local APPEAR_MS, HIDE_MS = 350, 160
-local LINE_STEP = 4         -- metri tra un punto e l'altro della linea
 local status, last_logged, logged_at = "avvio", nil, 0
 local gz, gn = vh.buffer(16), vh.buffer(32)
 -- Prima della 0.31 ViceLua non allinea la memoria a 16 byte, e alcune funzioni del gioco cosi' si bloccano.
@@ -46,23 +45,17 @@ end
 
 -- Il suolo piu' vicino all'altezza Z del percorso, per non finire sul ponte sopra o sulla strada sotto.
 local function ground(x, y, z)
-  local best, bz, nx, ny, nz = 4, nil, 0, 0, 1
+  local best, bz = 4, nil
   for _, up in ipairs({1.5, 4.0}) do
     gz:set_u32(0, 0x7FC00000)   -- NaN, come in gps.lua
     if vh.native(GROUND, {x = x, y = y, z = z + up}, gz, gn) then
       local g = gz:f32(0)
       local e = math.abs(g - z)
-      if g ~= 0 and e < best then
-        local n = gn:vector(0)
-        best, bz, nx, ny, nz = e, g, n.x, n.y, n.z
-      end
+      if g ~= 0 and e < best then best, bz = e, g end
       if best < 0.6 then break end
     end
   end
-  if not bz then return nil end
-  local l = math.sqrt(nx * nx + ny * ny + nz * nz)
-  if not (l > 0.5) or nz / l < 0.7 then return bz, 0, 0, 1 end
-  return bz, nx / l, ny / l, nz / l
+  return bz
 end
 
 -- Una freccia ">" fatta di due bracci. O: punta. F: avanti. S: di lato. Ogni braccio e' un quadrilatero.
@@ -109,17 +102,18 @@ local function place(r, k, step, side, budget, now)
     local fx, fy = R.heading(r, s + 2, s - 2)
     if not fx then return nil, budget end
     local x, y, z = R.at(r, s)
-    p = {x = x + fy * side, y = y - fx * side, z = z, hx = fx, hy = fy, rx = fy, ry = -fx, rz = 0,
-         retry = 0, born = now < instant_until and now - 3000 or now, seen_at = 0, seen = true, vis = 1}
-    if cfg.START == "frecce" then p.turn = bend(r, s, fx, fy) end
+    local _, _, z1 = R.at(r, s + 2)
+    local _, _, z2 = R.at(r, s - 2)
+    p = {x = x + fy * side, y = y - fx * side, z = z, hx = fx, hy = fy, rx = fy, ry = -fx,
+         slope = clamp((z2 - z1) / 4, -0.5, 0.5), turn = bend(r, s, fx, fy), retry = 0,
+         born = now < instant_until and now - 3000 or now, seen_at = 0, seen = true, vis = 1}
     places[k] = p
   end
   if not p.solid and budget > 0 and now >= p.retry then
     budget = budget - 1
-    local g, nx, ny, nz = ground(p.x, p.y, p.z)
+    local g = ground(p.x, p.y, p.z)
     if g then
       p.solid, p.z = true, g
-      p.rz = -(p.rx * nx + p.ry * ny) / nz      -- la linea segue anche la pendenza laterale
     else
       p.retry = now + RETRY_MS
     end
@@ -159,23 +153,19 @@ local function fade(p, dt)
   return p.vis
 end
 
--- Frecce in piedi, rivolte a chi arriva. Punta in su: avanti. Inclinata o di lato: la strada gira da quella parte.
+-- Rivolte a chi arriva. Punta in su: avanti. Inclinata o di lato: la strada gira da quella parte.
+-- Dal menu si girano in tre modi: ROTATE nel piano della freccia, YAW come una porta, PITCH in avanti fino a terra.
 local function draw_arrow(c, p, alpha)
-  local a, l = p.turn, cfg.SIZE
-  local tx, ty, tz = -p.rx * math.sin(a), -p.ry * math.sin(a), math.cos(a)
-  local sx, sy, sz = p.rx * math.cos(a), p.ry * math.cos(a), math.sin(a)
-  return chevron(c, p.x + tx * l / 2, p.y + ty * l / 2, p.z + cfg.HEIGHT + tz * l / 2, tx, ty, tz, sx, sy, sz,
-                 l * 1.15, l, alpha * cfg.OPACITY)
-end
-
--- Un pezzo di linea tra due punti vicini.
-local function draw_piece(c, a, b, alpha)
-  local w = cfg.LINE_WIDTH / 2
-  local p = camera.shape(c, {
-    a.x - a.rx * w, a.y - a.ry * w, a.z + 0.02 - a.rz * w, a.x + a.rx * w, a.y + a.ry * w, a.z + 0.02 + a.rz * w,
-    b.x + b.rx * w, b.y + b.ry * w, b.z + 0.02 + b.rz * w, b.x - b.rx * w, b.y - b.ry * w, b.z + 0.02 - b.rz * w})
-  if p then vh.draw.poly(p, rgba(alpha * cfg.LINE_OPACITY)) end
-  return p ~= nil
+  local a, yaw, pitch, l = p.turn - math.rad(cfg.ROTATE), math.rad(cfg.YAW), math.rad(cfg.PITCH), cfg.SIZE
+  local cy, sy = math.cos(yaw), math.sin(yaw)
+  local rx, ry = p.rx * cy - p.hx * sy, p.ry * cy - p.hy * sy            -- la destra della freccia
+  local k = math.sin(pitch)
+  local uz = math.cos(pitch) + p.slope * cy * k                          -- il suo "su"; sdraiata segue la salita
+  local ux, uy = (p.hx * cy + p.rx * sy) * k, (p.hy * cy + p.ry * sy) * k
+  local ca, sa = math.cos(a), math.sin(a)
+  local tx, ty, tz = ux * ca - rx * sa, uy * ca - ry * sa, uz * ca       -- verso la punta
+  return chevron(c, p.x + tx * l / 2, p.y + ty * l / 2, p.z + cfg.HEIGHT + tz * l / 2, tx, ty, tz,
+                 rx * ca + ux * sa, ry * ca + uy * sa, uz * sa, l * 1.15, l, alpha * cfg.OPACITY)
 end
 
 local function draw(r, me, car, speed, now)
@@ -190,28 +180,26 @@ local function draw(r, me, car, speed, now)
   local dt = clamp(now - last_ms, 0, 100)
   last_ms = now
 
-  local line = cfg.START == "linea"
-  local step, side = line and LINE_STEP or cfg.SPACING, line and 0 or cfg.SIDE
-  local start = line and cfg.LINE_START or cfg.MIN_DIST
+  local step, start = cfg.SPACING, cfg.MIN_DIST
   local most = clamp(cfg.MAX_DIST + speed * 2, cfg.MAX_DIST, math.max(cfg.MAX_DIST, cfg.MAX_SPEED))
-  local first, last = math.floor((s - start) / step), math.max(line and 0 or 1, math.ceil((s - most) / step))
+  local first, last = math.floor((s - start) / step), math.max(1, math.ceil((s - most) / step))
   for k in pairs(places) do if k > first + 3 or k < last - 3 then places[k] = nil end end
 
   local list, budget, solid = {}, GROUND_A_FRAME, 0
   for k = first, last, -1 do        -- prima i piu' vicini: a loro tocca il suolo per primi
     local p
-    p, budget = place(r, k, step, side, budget, now)
+    p, budget = place(r, k, step, cfg.SIDE, budget, now)
     if p then
-      p.ahead, p.k = s - k * step, k
+      p.ahead = s - k * step
       list[#list + 1] = p
       if p.solid then solid = solid + 1 end
     end
   end
 
   local rays = cfg.HIDE_BEHIND and rays_bad < 20
-  if rays then look(list, c, car, line and 0.3 or cfg.HEIGHT, now) end
+  if rays then look(list, c, car, cfg.HEIGHT, now) end
   local drawn, hidden = 0, 0
-  for i, p in ipairs(list) do
+  for _, p in ipairs(list) do
     -- senza suolo certo si aspetta un attimo, per non disegnare a mezz'aria
     local age = now - p.born - (p.solid and 0 or 1000)
     p.alpha = clamp(math.min((most - p.ahead) / 20, (p.ahead - start) / 3, age / APPEAR_MS), 0, 1)
@@ -219,11 +207,7 @@ local function draw(r, me, car, speed, now)
       p.alpha = p.alpha * fade(p, dt)
       if p.vis < 0.02 then hidden = hidden + 1 end
     end
-    if line then
-      local q = list[i - 1]
-      local alpha = q and q.k == p.k + 1 and math.min(p.alpha + q.alpha, 2 * p.alpha, 2 * q.alpha) / 2 or 0
-      if alpha >= 0.02 and draw_piece(c, q, p, alpha) then drawn = drawn + 1 end
-    elseif p.alpha >= 0.02 and draw_arrow(c, p, p.alpha) then
+    if p.alpha >= 0.02 and draw_arrow(c, p, p.alpha) then
       drawn = drawn + 1
     end
   end

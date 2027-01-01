@@ -1,7 +1,13 @@
 # Versioni
 
-## 0.5.1 – 2027-01-01
+## 0.6.0 – 2027-01-01
 Da confermare su console.
+- Le frecce si possono ruotare dal menu in tre modi: "Ruota", "Gira verso la strada" e "Inclina in avanti".
+- La voce "Grandezza" ora si chiama "Dimensione".
+- Tolta la linea continua: in gioco non era fluida. Touchpad + □ ora accende e spegne le frecce.
+
+## 0.5.1 – 2027-01-01
+**Provata su console** con VIModLoader 0.36.2: si carica e le frecce appaiono.
 - Torna a caricarsi con VIModLoader 0.36.2: sulla console gli script stanno in `mods/scripts/`. La mod non cambia in altro.
 
 ## 0.5.0 – 2027-01-01
