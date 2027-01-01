@@ -1,5 +1,7 @@
 # Da fare
 
+**Dal 2027-01-01 l'obiettivo è una polo.** Dove sotto si parla di giacca e pantaloni, restano validi il metodo e il formato delle schede, non i nomi dei capi: quelli della polo li dà la sonda 0.3.0. Poi va trovata la sua texture e la grafica va disposta di nuovo.
+
 In ordine: ogni passo dipende da quello prima. I dati tecnici sono in [`docs/ps5.md`](../docs/ps5.md), sezione "Vestiti e texture".
 
 ## 1. Far girare la sonda (serve la console)
