@@ -95,6 +95,22 @@ static int put(const char *path, const ModFile *f) {
     return 0;
 }
 
+/* Fino a GPS HUD 0.5.0 gli script stavano in scripts/ invece che in mods/scripts/. Toglie la copia vecchia di un file nostro;
+ * un config.lua cambiato a mano diventa config.lua.bak accanto a quello nuovo. */
+static void drop_old(const char *root, const ModFile *f) {
+    char old[512], kept[600];
+    if (strncmp(f->path, "mods/scripts/", 13)) return;
+    snprintf(old, sizeof old, "%s/" MOD_DIR "/%s", root, f->path + 5);
+    if (!strcmp(strrchr(old, '/') + 1, "config.lua") && !access(old, F_OK) && !same(old, f)) {
+        snprintf(kept, sizeof kept, "%s/" MOD_DIR "/%s.bak", root, f->path);
+        rename(old, kept);
+    } else unlink(old);
+    for (char *p; (p = strrchr(old, '/')) && strlen(old) > strlen(root) + sizeof MOD_DIR + 1;) {
+        *p = 0;
+        if (rmdir(old)) break;   /* non vuota: c'e' altro dentro */
+    }
+}
+
 int main(void) {
     const char *root = home();
     char path[512];
@@ -105,6 +121,7 @@ int main(void) {
             return 1;
         }
     }
+    for (size_t i = 0; i < sizeof mod_files / sizeof *mod_files; i++) drop_old(root, &mod_files[i]);
     say("%s %s installata.%s", MOD_NAME, MOD_VERSION, strstr(root, "apagados") ? "\nE' spenta: accendila da VIModLoader." : "");
     return 0;
 }

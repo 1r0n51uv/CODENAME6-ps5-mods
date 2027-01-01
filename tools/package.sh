@@ -7,5 +7,12 @@ tools/test.sh "$mod"
 dir=$(basename "$(dirname "$(ls -d "$mod"/*/scripts)")")
 version=$(sed -n 's/^version *= *//p' "$mod/$dir"/scripts/*/manifest.ini | tr -d '\r')
 mkdir -p dist; rm -f "dist/$dir-$version.zip"
-python3 -c 'import shutil,sys; shutil.make_archive(sys.argv[1], "zip", sys.argv[2], sys.argv[3])' "dist/$dir-$version" "$mod" "$dir"
+python3 - "$mod/$dir" "dist/$dir-$version.zip" <<'P'   # scripts/ diventa mods/scripts/, come in tools/mod_header.py
+import pathlib, sys, zipfile
+folder = pathlib.Path(sys.argv[1])
+with zipfile.ZipFile(sys.argv[2], "w", zipfile.ZIP_DEFLATED) as z:
+    for p in sorted(folder.rglob("*")):
+        inner = p.relative_to(folder)
+        if p.is_file(): z.write(p, pathlib.Path(folder.name, *(["mods"] if inner.parts[0] == "scripts" else []), inner))
+P
 echo "dist/$dir-$version.zip"

@@ -8,7 +8,7 @@ local R = require("route")
 local camera = require("camera")
 local gps = require("gps")
 
-local NAME = "GPS HUD PS5 0.5.0"
+local NAME = "GPS HUD PS5 0.5.1"
 local GROUND = vh.native_id("MISC::GET_GROUND_Z_AND_NORMAL_FOR_3D_COORD")
 local PAUSED = 0x720E1FEEB8C2F549       -- la stessa funzione che VIModLoader usa per riconoscere la pausa
 local OFF_ROUTE = 30        -- m: oltre, le frecce spariscono

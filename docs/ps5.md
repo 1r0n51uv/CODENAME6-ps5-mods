@@ -48,6 +48,8 @@ Ultimo aggiornamento: 1 gennaio 2027. Console di prova: firmware 14.42, gioco 01
 
 ## Trappole
 
+- **"Lua mods: 0 of 0 running" nel log:** ViceLua cerca in `mods\scripts`, accanto a sé. Fino alla 0.36.1 VIModLoader, se quella cartella mancava, leggeva `scripts`; la 0.36.2 non lo fa più (`port/pe/win_path.cpp`). Le mod Lua vanno quindi in `<Cartella>/mods/scripts/<id>/`. Il messaggio è visto su console il 1 gennaio 2027; la causa è Codice.
+
 - **ViceLua prima della 0.31** non allinea i buffer a 16 byte: alcune funzioni con un `Vector3*` falliscono. Si riconosce perché a `vh.buffer` manca `set_entity`.
 - **`vh.version()`** dà la versione che dichiara il loader, non quella di ViceLua.
 - **Pausa:** `0x720E1FEEB8C2F549` dà dei flag e il loader guarda solo il byte basso. ViceLua lo legge come vero/falso su 32 bit, quindi può dire "pausa" per sbaglio: gps-hud lo ignora se l'auto si muove.
