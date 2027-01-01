@@ -16,10 +16,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with: {fetch-depth: 0}
-      - run: sudo apt-get update -q && sudo apt-get install -qy clang-18 lld-18
+      - run: sudo apt-get update -q && sudo apt-get install -qy clang-18 lld-18 xxd
       - run: tools/setup.sh
       - run: tools/test_installer.sh
       - run: for t in [!_]*/test.lua; do tools/installer.sh "$(dirname "$t")"; done
+      - run: for p in payloads/*/; do tools/payload.sh "$(basename "$p")"; done
       - run: tools/catalog.py "$GITHUB_REPOSITORY" payload-manager && cat dist/payloads.json
   pubblica:
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
@@ -29,7 +30,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with: {fetch-depth: 0}
-      - run: sudo apt-get update -q && sudo apt-get install -qy clang-18 lld-18
+      - run: sudo apt-get update -q && sudo apt-get install -qy clang-18 lld-18 xxd
       - run: tools/setup.sh
       - run: tools/test_installer.sh
       - run: tools/publish.sh "$GITHUB_REPOSITORY"

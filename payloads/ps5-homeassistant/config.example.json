@@ -1,0 +1,8 @@
+{
+  "host": "192.168.1.10",
+  "port": 1883,
+  "username": "ps5",
+  "password": "LA_TUA_PASSWORD",
+  "interval": 10,
+  "power_actions": false
+}
