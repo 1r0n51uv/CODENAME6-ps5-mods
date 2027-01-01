@@ -1,7 +1,13 @@
 # Versioni
 
+## Plugin 0.1.1 – 2027-01-01
+Da provare su console.
+- Se il gioco tarda a rimettere la polo, riprova fino a tre volte prima di rinunciare.
+- Ricerca più veloce: non si ferma più un fotogramma per ogni zona di memoria, e finisce appena l'immagine è dipinta. Un avviso dice che sta cercando.
+- Togliendola e rimettendola subito la ritrova nei posti di prima.
+
 ## Plugin 0.1.0 – 2027-01-01
-Da provare su console. È la prima versione che scrive nella memoria del gioco.
+**Provata su console** (01.003.001): la grafica si vede bene. Il primo tentativo è fallito perché il gioco non ha rimesso la polo in tempo; la ricerca è durata circa un minuto. È la prima versione che scrive nella memoria del gioco.
 - Touchpad + triangolo mette la grafica del Napoli sulla polo `9f2b55c2`, e la toglie.
 - Scrive solo se scheda e texture sono esattamente quelle attese; altrimenti rimette com'era e avvisa.
 - Ridipinge se il gioco ricarica la texture; se Jason cambia maglia rimette la scheda originale.

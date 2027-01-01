@@ -16,7 +16,7 @@ constexpr u32 POLO = 0x9f2b55c2, POLO_MADRE = 0xa3f5b74c, TSHIRTS = 0xb7174333, 
 constexpr u32 SENZA_TINTA = 0xfcef23e3, STATI[2] = {0xc6aad2b1, 0x8b3a54bc};
 constexpr u64 IMMAGINE = 0x8fa8e2faab6f1938;            // la giacca che nessuno indossa: 2048x2048, BC1 sRGB
 constexpr u32 POSTI = 35000, VOCI = 0x90000, TASTO = 0x74;
-constexpr u32 PAGINA = 4096, PAGINE_A_GIRO = 6000, GIRI = 3, CONTROLLO_MS = 2000, RICERCA_MS = 10000, TROVATE = 32;
+constexpr u32 PAGINA = 4096, PAGINE_A_GIRO = 6000, GIRI = 3, CONTROLLO_MS = 2000, RICERCA_MS = 10000, ATTESA_MS = 3000, PROVE = 3, PESO_ZONA = 64, TROVATE = 32;
 
 struct Scheda {                                         // 0x58 byte
     u32 nome, madre, posti, stati; u64 stato; u32 categoria, tinta, tinte, strato; u8 resto[0x30];
@@ -127,21 +127,25 @@ void prova(u64 pagina, u64 testa) {
     }
 }
 u64 g_lette, g_regioni;
-// Una passata su tutta la memoria scrivibile, a pezzi: si guarda solo l'inizio di ogni pagina.
-void cerca() {
+bool intera() { for (u32 i = 0; i < g_quanti; i++) if (LIVELLI[g_posti[i].livello].lato == 2048) return true; return false; }
+// Una passata su tutta la memoria scrivibile, a pezzi: si guarda solo l'inizio di ogni pagina. I sei livelli stanno in un
+// blocco solo (visto su console): se TUTTA e' falso ci si ferma appena ci sono.
+void cerca(bool tutta) {
     g_lette = g_regioni = 0;
-    u32 giro = 0;
+    u32 peso = 0;
     for (u64 a = 0x10000; a < 0x7fff00000000 && !g_premuto;) {
+        if (!tutta && g_quanti >= sizeof LIVELLI / sizeof *LIVELLI && intera()) return;
+        if (peso >= PAGINE_A_GIRO) peso = 0, scriptWait(0);
         Regione r{};
         if (!VirtualQuery(reinterpret_cast<void*>(a), &r, sizeof r) || !r.misura) break;
         const u64 fine = r.base + r.misura;
-        if (r.stato != 0x1000 || r.permessi != 4 || r.tipo == 0x1000000) { a = fine; if (++giro % 64 == 0) scriptWait(0); continue; }
+        peso += PESO_ZONA;
+        if (r.stato != 0x1000 || r.permessi != 4 || r.tipo == 0x1000000) { a = fine; continue; }
         g_regioni++;
         u64 p = (a + PAGINA - 1) & ~u64{PAGINA - 1};
-        for (u32 n = 0; p + PAGINA <= fine && n < PAGINE_A_GIRO; p += PAGINA, n++) prova(p, *reinterpret_cast<const volatile u64*>(p));
-        g_lette += (p - a) / PAGINA;
-        a = p + PAGINA <= fine ? p : fine;              // dopo la pausa la regione si chiede di nuovo: puo' essere cambiata
-        scriptWait(0);
+        // dopo la pausa la zona si chiede di nuovo: puo' essere cambiata
+        for (; p + PAGINA <= fine && peso < PAGINE_A_GIRO; p += PAGINA, peso++, g_lette++) prova(p, *reinterpret_cast<const volatile u64*>(p));
+        a = p + PAGINA <= fine ? p : fine;
     }
 }
 // Il gioco puo' aver ricaricato i suoi byte al posto dei nostri: si ridipinge. Dice quanti posti sono ancora buoni.
@@ -158,8 +162,6 @@ u32 ripassa() {
     return buoni;
 }
 
-bool intera() { for (u32 i = 0; i < g_quanti; i++) if (LIVELLI[g_posti[i].livello].lato == 2048) return true; return false; }
-
 // ---- vestire ----
 Ped io() { // PLAYER::PLAYER_PED_ID
     nativeInit(0x6471F11FF69D8A77); const u64* const r = nativeCall(); return {r[0], r[1]}; }
@@ -167,6 +169,15 @@ bool indossata(Ped me, Capo* c) {
     static Capo capi[96];
     const int n = pedWornKeys(me, capi, 96);
     for (int i = 0; i < n && i < 96; i++) if (capi[i].nome == POLO && capi[i].ha_chiave) { if (c) *c = capi[i]; return true; }
+    return false;
+}
+// La prima volta il gioco puo' metterci piu' dei 6 secondi che il loader aspetta (visto su console con la 0.1.0): si riprova.
+bool rimetti_polo(const Capo& c) {
+    for (u32 i = 1; i <= PROVE; i++) {
+        if (pedWornEquip(io(), c.chiave)) return true;
+        riga().s("polo non rimessa, prova ").d(i).log();
+        scriptWait(500);
+    }
     return false;
 }
 // Toglie la polo, chiama FA mentre non e' addosso, e la rimette.
@@ -177,24 +188,30 @@ const char* rivesti(const char* (*fa)()) {
     if (!pedWornRemove(me, POLO)) return "il gioco non ha tolto la polo";
     const char* const male = fa();
     if (male) rimetti_scheda();
-    if (pedWornEquip(io(), c.chiave)) return male;
+    if (rimetti_polo(c)) return male;
     rimetti_scheda();
-    pedWornEquip(io(), c.chiave);
+    rimetti_polo(c);
     return male ? male : "il gioco non ha rimesso la polo";
 }
 void togli() {
-    g_quanti = 0;
     if (!g_scheda) return;
     const auto fa = []() -> const char* { rimetti_scheda(); return nullptr; };
     if (const char* const male = rivesti(fa)) riga().s(male).log();
     rimetti_scheda();
 }
+bool aspetta_polo() {
+    for (const u32 inizio = GetTickCount(); GetTickCount() - inizio < ATTESA_MS; scriptWait(0)) if (indossata(io(), nullptr)) return true;
+    return false;
+}
+bool g_ripensaci;                                       // dipinta nei posti di prima: una ricerca completa dice se ce n'e' un'altra
 bool metti() {
-    riga().s("comincio").log();
+    g_ripensaci = false;
+    riga().s("un momento, sto cercando").avviso();
     if (const char* const male = rivesti(&cambia_scheda)) { riga().s(male).avviso(); return false; }
     for (u32 i = 1; i <= GIRI && !g_premuto; i++) {
         scriptWait(1000);
-        cerca();
+        // rimessa dopo averla tolta: in memoria ci sono ancora i nostri byte, non quelli della giacca
+        if (ripassa() && intera()) g_ripensaci = true; else cerca(false);
         riga().s("giro ").d(i).s(": ").d(g_regioni).s(" zone, ").d(g_lette).s(" pagine, ").d(g_quanti).s(" livelli").log();
         if (g_quanti) { riga().s("polo dipinta").avviso(); return true; }
     }
@@ -204,7 +221,7 @@ bool metti() {
 }
 
 void script() {
-    riga().s("0.1.0 caricata, touchpad + triangolo la mette e la toglie").log();
+    riga().s("0.1.1 caricata, touchpad + triangolo la mette e la toglie").log();
     bool addosso = false;
     u32 poi = 0;
     for (;; scriptWait(0)) {
@@ -216,11 +233,12 @@ void script() {
         }
         if (!addosso || static_cast<int>(GetTickCount() - poi) < 0) continue;
         poi = GetTickCount() + CONTROLLO_MS;
-        if (!indossata(io(), nullptr)) {                // ha cambiato maglia: la scheda torna subito com'era
-            addosso = g_voglio = false, g_quanti = 0;
+        if (!aspetta_polo()) {                // ha cambiato maglia: la scheda torna subito com'era
+            addosso = g_voglio = false;
             rimetti_scheda();
-        } else if (!ripassa() || !intera()) {           // il livello piu' grande puo' arrivare dopo, avvicinandosi
-            cerca();
+        } else if (!ripassa() || !intera() || g_ripensaci) {           // il livello piu' grande puo' arrivare dopo, avvicinandosi
+            cerca(g_ripensaci);
+            g_ripensaci = false;
             poi = GetTickCount() + RICERCA_MS;
         }
     }

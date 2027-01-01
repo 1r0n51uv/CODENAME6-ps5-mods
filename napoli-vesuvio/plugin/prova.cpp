@@ -8,7 +8,7 @@ constexpr u64 SCHEDE = 0x20000000, TABELLA = 0x21000000, MEM = 0x30000000, FISSA
 constexpr u32 POS = 1234;
 Zona zone[] = {{OGGETTO & ~0xfffull, 0x1000, true}, {SCHEDE, 0x400000, true}, {TABELLA, 0x90000, true}, {MEM, 0x400000, true}, {FISSA, 0x300000, false}};
 char registro[65536]; int avvisi, passo, tolte, messe, chiamate; u32 orologio; u64 argomento, ris[2] = {7, 9};
-bool addosso_ora, rifiuta_togli, rifiuta_metti, scheda_ferma; void (*regia)(); int male;
+bool addosso_ora, rifiuta_togli, scheda_ferma; int rifiuta_metti; void (*regia)(); int male;
 u8 nota[12] = {1, 2, 3};
 Scheda& carta() { return *reinterpret_cast<Scheda*>(SCHEDE + u64{POS} * 0x58); }
 Zona* di(u64 a, u64 n) { for (Zona& z : zone) if (a >= z.a && a + n <= z.a + z.n) return &z; return nullptr; }
@@ -23,7 +23,7 @@ int memRead(const void* p, void* to, u64 n) { const u64 a = reinterpret_cast<u64
 int memWrite(void* to, const void* da, u64 n) { const Zona* z = di(reinterpret_cast<u64>(to), n); if (!z || !z->si_scrive || n > 4096 || scheda_ferma) return 0; OK(!addosso_ora); memcpy(to, da, n); return 1; }
 int pedWornKeys(Ped p, Capo* o, int) { OK(p.a == 7 && p.b == 9); o[0] = {5, 6, {}, 1}; if (!addosso_ora) return 1; o[1] = {POLO, TSHIRTS, {}, 1}; memcpy(o[1].chiave, nota, 12); return 2; }
 int pedWornRemove(Ped, u32 i) { OK(i == POLO); if (rifiuta_togli) return 0; addosso_ora = false; tolte++; return 1; }
-int pedWornEquip(Ped, const u8* k) { OK(!memcmp(k, nota, 12)); if (rifiuta_metti) { rifiuta_metti = false; return 0; } addosso_ora = true; messe++; return 1; }
+int pedWornEquip(Ped, const u8* k) { OK(!memcmp(k, nota, 12)); if (rifiuta_metti) { rifiuta_metti--; return 0; } addosso_ora = true; messe++; return 1; }
 unsigned long GetTickCount() { return orologio; }
 u64 VirtualQuery(const void* p, Regione* r, u64) {
     const u64 a = reinterpret_cast<u64>(p); *r = {}; r->base = a; u64 fine = 0x7fffffff0000; if (a >= fine) return 0;
@@ -44,7 +44,7 @@ void prepara() {
     u32* const v = reinterpret_cast<u32*>(TABELLA + 12 * 777); v[0] = POLO, v[1] = POS, v[2] = 1;
     Scheda& s = carta(); s.nome = POLO, s.madre = POLO_MADRE, s.categoria = TSHIRTS, s.tinta = TINTA, s.strato = STRATO, s.tinte = 0x01; g_prima = s;
     g_scheda = nullptr, g_quanti = 0, g_voglio = g_premuto = false, registro[0] = 0, avvisi = passo = tolte = messe = chiamate = 0;
-    addosso_ora = true, rifiuta_togli = rifiuta_metti = scheda_ferma = false; giacca(grande, L2048), giacca(piccolo, L64); giacca(reinterpret_cast<u8*>(FISSA), L2048);
+    addosso_ora = true, rifiuta_togli = scheda_ferma = false, rifiuta_metti = 0; giacca(grande, L2048), giacca(piccolo, L64); giacca(reinterpret_cast<u8*>(FISSA), L2048);
 }
 void gira(const char* nome, void (*r)()) { const int p = male; regia = r; try { script(); } catch (Fine) {} printf("%s %s\n", male == p ? "ok" : "NO", nome); if (male != p) printf("%s", registro); }
 #define AL(n) if (passo == (n) && ++passo)
@@ -55,12 +55,12 @@ int main() {
     prepara(); gira("la mette, la ridipinge e la toglie", [] {
         AL(0) premi();
         if (passo == 1 && nel_log("polo dipinta")) { passo++;
-            OK(nostra(grande, L2048) && nostra(piccolo, L64) && addosso_ora && avvisi == 1 && tolte == 1 && messe == 1);
+            OK(nostra(grande, L2048) && nostra(piccolo, L64) && addosso_ora && avvisi == 2 && tolte == 1 && messe == 1);
             const Scheda& s = carta(); OK(s.stati == 2 && s.posti == 2 && s.stato == reinterpret_cast<u64>(g_stati) && s.tinta == SENZA_TINTA && !s.strato && !s.tinte && s.nome == POLO && s.madre == POLO_MADRE && s.categoria == TSHIRTS);
             OK(*reinterpret_cast<u32*>(g_stati[1].b) == STATI[1] && *reinterpret_cast<u64*>(g_stati[1].b + 16) == IMMAGINE && g_stati[1].b[0xa0] == 1);
             OK(!memcmp(reinterpret_cast<u8*>(FISSA), g_giacca + LIVELLI[5].da, 4096)); giacca(piccolo, L64); chiamate = 0; }
         if (passo == 2 && nel_log("ridipinto")) { passo++; OK(nostra(piccolo, L64)); premi(); chiamate = 0; }
-        if (passo == 3 && chiamate > 50) { OK(originale() && addosso_ora && tolte == 2 && messe == 2 && avvisi == 2 && !g_scheda); throw Fine{}; } });
+        if (passo == 3 && chiamate > 50) { OK(originale() && addosso_ora && tolte == 2 && messe == 2 && avvisi == 3 && !g_scheda); throw Fine{}; } });
     prepara(); gira("se la texture cambia posto la ritrova", [] {
         AL(0) premi();
         if (passo == 1 && nel_log("polo dipinta")) { passo++; memset(grande, 0, 2097152), memset(piccolo, 0, 2048); giacca(grande + 0x8000, L2048); chiamate = 0; }
@@ -75,16 +75,23 @@ int main() {
         if (passo == 2 && chiamate > 400) { OK(originale() && !g_scheda && !g_voglio && tolte == 1); throw Fine{}; } });
     prepara(); memset(grande, 0, 2097152), memset(piccolo, 0, 2048); gira("texture assente: torna tutto com'era", [] {
         AL(0) premi();
-        if (nel_log("texture non trovata") && addosso_ora && !g_scheda) { OK(originale() && avvisi == 1 && nel_log("giro 3")); throw Fine{}; } });
+        if (nel_log("texture non trovata") && addosso_ora && !g_scheda) { OK(originale() && avvisi == 2 && nel_log("giro 3")); throw Fine{}; } });
     prepara(); grande[1000000] ^= 1; memset(piccolo, 0, 2048); gira("un byte diverso: non dipinge", [] {
         AL(0) premi();
         if (nel_log("texture non trovata") && !g_scheda) { OK(grande[0] == g_giacca[LIVELLI[5].da] && originale() && nel_log("diverso dall'atteso")); throw Fine{}; } });
-    prepara(); carta().strato = 3; g_prima = carta(); gira("scheda inattesa: non scrive", [] { AL(0) premi(); if (chiamate > 50) { OK(nel_log("non e' quella attesa") && originale() && addosso_ora && avvisi == 1 && !g_voglio); throw Fine{}; } });
+    prepara(); carta().strato = 3; g_prima = carta(); gira("scheda inattesa: non scrive", [] { AL(0) premi(); if (chiamate > 50) { OK(nel_log("non e' quella attesa") && originale() && addosso_ora && avvisi == 2 && !g_voglio); throw Fine{}; } });
     prepara(); *reinterpret_cast<u32*>(OGGETTO + 8) = 1; gira("altra versione del gioco: non scrive", [] { AL(0) premi(); if (chiamate > 50) { OK(nel_log("non trovata") && originale() && addosso_ora); throw Fine{}; } });
     prepara(); scheda_ferma = true; gira("scheda non scrivibile", [] { AL(0) premi(); if (chiamate > 50) { OK(nel_log("non si puo' scrivere") && originale() && addosso_ora && !g_scheda); throw Fine{}; } });
     prepara(); addosso_ora = false; gira("senza polo addosso avvisa e basta", [] { AL(0) premi(); if (chiamate > 50) { OK(nel_log("non ha addosso") && !tolte && !messe && originale()); throw Fine{}; } });
     prepara(); rifiuta_togli = true; gira("il gioco non la toglie", [] { AL(0) premi(); if (chiamate > 50) { OK(originale() && addosso_ora && !messe); throw Fine{}; } });
-    prepara(); rifiuta_metti = true; gira("il gioco non la rimette: torna quella di prima", [] { AL(0) premi(); if (chiamate > 50) { OK(originale() && addosso_ora && messe == 1); throw Fine{}; } });
+    prepara(); rifiuta_metti = 2; gira("il gioco la rimette solo alla terza prova (successo su console)", [] { AL(0) premi(); if (nel_log("polo dipinta")) { OK(addosso_ora && messe == 1 && nostra(grande, L2048)); throw Fine{}; } });
+    prepara(); gira("tolta e rimessa subito: la ritrova nei posti di prima, e cerca altre copie", [] {
+        AL(0) premi();
+        if (passo == 1 && nel_log("polo dipinta")) { passo++; premi(); chiamate = 0; }
+        if (passo == 2 && nel_log("polo di prima")) { passo++; registro[0] = 0; premi(); chiamate = 0; }
+        if (passo == 3 && nel_log("polo dipinta")) { passo++; OK(carta().stati == 2 && addosso_ora); giacca(piccolo + 0x1000, L64); chiamate = 0; }
+        if (passo == 4 && chiamate > 400) { OK(nostra(piccolo + 0x1000, L64)); throw Fine{}; } });
+    prepara(); rifiuta_metti = 3; gira("il gioco non la rimette: torna quella di prima", [] { AL(0) premi(); if (chiamate > 50) { OK(originale() && addosso_ora && messe == 1); throw Fine{}; } });
     prepara(); memset(grande, 0, 2097152), memset(piccolo, 0, 2048); gira("un altro tasto durante la ricerca interrompe", [] {
         AL(0) premi();
         if (passo == 1 && nel_log("giro 1")) { passo++; premi(); chiamate = 0; }

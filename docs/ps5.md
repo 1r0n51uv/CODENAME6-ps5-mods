@@ -56,6 +56,8 @@ Gioco 01.003.001. Letto sulla console con NapoliSonda 0.3.0, salvo dove è scrit
 - **Polo** `9f2b55c2`, madre `a3f5b74c`: nessuno stato suo. L'immagine della madre è una maschera per la tinta, non il colore vero.
 - **`.ttpf`**: intestazione di 16 byte, N righe da 16, poi N nomi da 8. I livelli piccoli vengono prima di quelli grandi.
 - **`textureReplace` del loader** vale solo per le immagini dell'interfaccia.
+- **Cambiare la grafica di un capo funziona** (PoloNapoli 0.1.0, console, 2027-01-01): la polo ha ricevuto due stati suoi con un'immagine 2048×2048 di un altro capo, poi i pixel di quell'immagine sono stati riscritti in memoria. I livelli stanno in un blocco solo, nello stesso ordine del file, in memoria scrivibile dal plugin.
+- **`pedWornEquip`** la prima volta può dire di no perché il capo non è ancora caricato: riprovare.
 - **Plugin `.asi`**: può scrivere con `memWrite`, al massimo 4096 byte per volta; da Lua si legge soltanto.
 
 ## Trappole

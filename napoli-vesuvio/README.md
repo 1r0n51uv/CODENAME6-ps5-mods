@@ -2,7 +2,7 @@
 
 Polo per Jason: azzurra, con emblema del Vesuvio sul petto e "NAPOLI" sulla schiena.
 
-**Stato: plugin 0.1.0 scritto, mai provato su console.** La grafica compare su una polo che Jason ha già, "Polo" `9f2b55c2`. Touchpad + triangolo la mette e la toglie.
+**Stato: la 0.1.0 funziona su console** (01.003.001, 2027-01-01): la grafica si vede bene in gioco. La 0.1.1 è da provare. La grafica compare su una polo che Jason ha già, "Polo" `9f2b55c2`. Touchpad + triangolo la mette e la toglie.
 
 ![Polo](grafica/anteprima_polo.png)
 
@@ -18,7 +18,7 @@ La mappa: maniche in alto, colletto al centro, davanti a sinistra, dietro a dest
 
 | Percorso | Cosa fa | Stato |
 |---|---|---|
-| `plugin/` | `PoloNapoli.asi`: `compila.sh` lo crea in `dist/PoloNapoli/`, `prova.sh` ne prova la logica su Linux | solo test simulati |
+| `plugin/` | `PoloNapoli.asi`: `compila.sh` lo crea in `dist/PoloNapoli/`, `prova.sh` ne prova la logica su Linux | 0.1.0 provata su console, 0.1.1 no |
 | `grafica/crea_polo.py` | crea `polo.bin`, la grafica della polo nel formato della PS5 | provato su PC |
 | `NapoliSonda/` | mod Lua in sola lettura: legge la scheda della polo che Jason indossa | provata su console (0.3.0) |
 | `grafica/crea_texture.py` | crea `giacca.bin` e `pantaloni.bin` nel formato della PS5, in `build/napoli-vesuvio/` | provato su PC |
