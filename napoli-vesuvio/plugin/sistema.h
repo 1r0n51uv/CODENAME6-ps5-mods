@@ -29,7 +29,6 @@ DA_FUORI int pedWornRemove(Ped, u32);
 DA_FUORI int pedWornEquip(Ped, const u8*);
 DA_FUORI u64 VirtualQuery(const void*, Regione*, u64);
 DA_FUORI unsigned long GetTickCount();
-DA_FUORI int QueryPerformanceCounter(long long*);
 DA_FUORI u32 GetModuleFileNameW(HMODULE, char16_t*, u32);
 DA_FUORI void* CreateFileW(const char16_t*, u32, u32, void*, u32, u32, void*);
 DA_FUORI int GetFileSizeEx(void*, long long*);

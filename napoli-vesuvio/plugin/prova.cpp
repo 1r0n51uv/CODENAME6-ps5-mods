@@ -6,7 +6,7 @@ struct Fine {};
 struct Zona { u64 a, n; bool si_scrive; };
 constexpr u64 SCHEDE = 0x20000000, TABELLA = 0x21000000, MEM = 0x80085000000, FISSA = 0x31000000;
 constexpr u32 POS = 1234;
-Zona zone[] = {{OGGETTO & ~0xfffull, 0x1000, true}, {SCHEDE, 0x400000, true}, {TABELLA, 0x90000, true}, {MEM, 0x900000, true}, {FISSA, 0x300000, false}};
+Zona zone[] = {{OGGETTO & ~0xfffull, 0x1000, true}, {SCHEDE, 0x400000, true}, {TABELLA, 0x90000, true}, {MEM, 0xc00000, true}, {FISSA, 0x300000, false}};
 char registro[65536]; int avvisi, passo, tolte, messe, chiamate; u32 orologio; u64 argomento, ris[2] = {7, 9};
 bool addosso_ora, rifiuta_togli, scheda_ferma; int rifiuta_metti; void (*regia)(); int male;
 u8 nota[12] = {1, 2, 3};
@@ -34,7 +34,6 @@ int ReadFile(void*, void* a, u32 n, u32* fatti, void*) { memcpy(a, file_finto + 
 int pedWornKeys(Ped p, Capo* o, int) { OK(p.a == 7 && p.b == 9); o[0] = {5, 6, {}, 1}; if (!addosso_ora) return 1; o[1] = {POLO, TSHIRTS, {}, 1}; memcpy(o[1].chiave, nota, 12); return 2; }
 int pedWornRemove(Ped, u32 i) { OK(i == POLO); if (rifiuta_togli) return 0; addosso_ora = false; tolte++; return 1; }
 int pedWornEquip(Ped, const u8* k) { OK(!memcmp(k, nota, 12)); if (rifiuta_metti) { rifiuta_metti--; return 0; } addosso_ora = true; messe++; return 1; }
-long long fine_ora; int QueryPerformanceCounter(long long* o) { *o = fine_ora += 1000; return 1; }   // ogni domanda costa 100 microsecondi
 unsigned long GetTickCount() { return orologio; }
 u64 VirtualQuery(const void* p, Regione* r, u64) {
     const u64 a = reinterpret_cast<u64>(p); *r = {}; r->base = a; u64 fine = 0x7fffffff0000; if (a >= fine) return 0;
@@ -43,7 +42,7 @@ u64 VirtualQuery(const void* p, Regione* r, u64) {
 }
 
 const u32 L2048 = 5, L64 = 0;
-u8* const intero = reinterpret_cast<u8*>(MEM + 0x200000); u8* const altrove = intero + 0x400000; u8* const grande = intero + 0xb0000; u8* const piccolo = intero + 0x2000;
+u8* const intero = reinterpret_cast<u8*>(MEM + 0x400000); u8* const altrove = intero + 0x400000; u8* const grande = intero + 0xb0000; u8* const piccolo = intero + 0x2000;
 void giacca(u8* dove, u32 l) { memcpy(dove, g_giacca + LIVELLI[l].da, LIVELLI[l].misura); }
 bool nostra(const u8* dove, u32 l) { return !memcmp(dove, g_polo + LIVELLI[l].da, LIVELLI[l].misura); }
 bool originale() { return !memcmp(&carta(), &g_prima, sizeof(Scheda)); }
@@ -54,67 +53,57 @@ void prepara() {
     *reinterpret_cast<u32*>(OGGETTO + 8) = POSTI, *reinterpret_cast<u64*>(OGGETTO + 0x10) = SCHEDE, *reinterpret_cast<u64*>(OGGETTO + 0x20) = TABELLA;
     u32* const v = reinterpret_cast<u32*>(TABELLA + 12 * 777); v[0] = POLO, v[1] = POS, v[2] = 1;
     Scheda& s = carta(); s.nome = POLO, s.madre = POLO_MADRE, s.categoria = TSHIRTS, s.tinta = TINTA, s.strato = STRATO, s.tinte = 0x01; g_prima = s;
-    file_finto = nullptr, g_disegno = g_polo, g_scheda = nullptr, g_quanti = 0, g_voglio = g_premuto = false, registro[0] = 0, avvisi = passo = tolte = messe = chiamate = 0;
+    file_finto = nullptr, g_disegno = g_polo, g_scheda = nullptr, g_quanti = 0, g_passo = VIA, g_addosso = g_cercata = g_premuto = false, registro[0] = 0, avvisi = passo = tolte = messe = chiamate = 0;
     addosso_ora = true, rifiuta_togli = scheda_ferma = false, rifiuta_metti = 0; giacca(grande, L2048), giacca(piccolo, L64); giacca(reinterpret_cast<u8*>(FISSA), L2048);
 }
 void gira(const char* nome, void (*r)()) { const int p = male; regia = r; try { script(); } catch (Fine) {} printf("%s %s\n", male == p ? "ok" : "NO", nome); if (male != p) printf("%s", registro); }
-#define AL(n) if (passo == (n) && ++passo)
 
 int main() {
     for (const Zona& z : zone) if (mmap(reinterpret_cast<void*>(z.a), z.n, 3, 0x100022, -1, 0) != reinterpret_cast<void*>(z.a)) return 2;
-    prepara(); gira("senza tasto non tocca niente", [] { if (chiamate > 500) { OK(!tolte && !avvisi && originale() && !memcmp(grande, g_giacca + LIVELLI[5].da, 2097152)); throw Fine{}; } });
-    prepara(); gira("la mette, la ridipinge e la toglie", [] {
-        AL(0) premi();
-        if (passo == 1 && nel_log("polo dipinta")) { passo++;
-            OK(nostra(grande, L2048) && nostra(piccolo, L64) && addosso_ora && avvisi == 2 && tolte == 1 && messe == 1);
+    prepara(); addosso_ora = false; gira("parte da sola prima che Jason abbia la polo: niente tolto o rimesso", [] {
+        if (passo == 0 && nel_log("pronta")) { passo++; OK(carta().stati == 2 && !memcmp(grande, g_giacca + LIVELLI[5].da, 4096)); addosso_ora = true; chiamate = 0; }
+        if (passo == 1 && nel_log("polo dipinta")) { OK(nostra(grande, L2048) && nostra(piccolo, L64) && !tolte && !messe && !avvisi && chiamate < 40);
             const Scheda& s = carta(); OK(s.stati == 2 && s.posti == 2 && s.stato == reinterpret_cast<u64>(g_stati) && s.tinta == SENZA_TINTA && !s.strato && !s.tinte && s.nome == POLO && s.madre == POLO_MADRE && s.categoria == TSHIRTS);
             OK(*reinterpret_cast<u32*>(g_stati[1].b) == STATI[1] && *reinterpret_cast<u64*>(g_stati[1].b + 16) == IMMAGINE && g_stati[1].b[0xa0] == 1);
-            OK(!memcmp(reinterpret_cast<u8*>(FISSA), g_giacca + LIVELLI[5].da, 4096)); giacca(piccolo, L64); chiamate = 0; }
-        if (passo == 2 && nel_log("ridipinto")) { passo++; OK(nostra(piccolo, L64)); premi(); chiamate = 0; }
-        if (passo == 3 && chiamate > 50) { OK(originale() && addosso_ora && tolte == 2 && messe == 2 && avvisi == 3 && !g_scheda); throw Fine{}; } });
+            OK(!memcmp(reinterpret_cast<u8*>(FISSA), g_giacca + LIVELLI[5].da, 4096)); throw Fine{}; } });
+    prepara(); gira("polo gia' addosso: la rimette una volta, il tasto spegne e riaccende", [] {
+        if (passo == 0 && nel_log("polo dipinta")) { passo++; OK(nostra(grande, L2048) && addosso_ora && tolte == 1 && messe == 1); giacca(piccolo, L64); chiamate = 0; }
+        if (passo == 1 && nel_log("ridipinto")) { passo++; OK(nostra(piccolo, L64)); premi(); chiamate = 0; }
+        if (passo == 2 && chiamate > 400) { passo++; OK(originale() && addosso_ora && tolte == 2 && messe == 2 && avvisi == 1 && !g_scheda); registro[0] = 0; premi(); chiamate = 0; }
+        if (passo == 3 && nel_log("polo dipinta")) { passo++; OK(carta().stati == 2 && addosso_ora && tolte == 3 && messe == 3); giacca(altrove + 0x2000, L64); chiamate = 0; }
+        if (passo == 4 && chiamate > 1600) { OK(nostra(altrove + 0x2000, L64)); throw Fine{}; } });
+    prepara(); reinterpret_cast<u32*>(TABELLA + 12 * 777)[0] = 0; gira("vestiti non ancora caricati: aspetta in silenzio", [] {
+        if (passo == 0 && chiamate > 2000) { passo++; OK(originale() && !avvisi); reinterpret_cast<u32*>(TABELLA + 12 * 777)[0] = POLO; }
+        if (nel_log("polo dipinta")) throw Fine{}; });
+    prepara(); gira("il gioco ricarica le schede: la cambia di nuovo", [] {
+        if (passo == 0 && nel_log("polo dipinta")) { passo++; carta() = g_prima; chiamate = 0; }
+        if (passo == 1 && chiamate > 1200) { OK(carta().stati == 2 && addosso_ora && tolte == 2 && messe == 2); throw Fine{}; } });
     prepara(); gira("se la texture cambia posto la ritrova", [] {
-        AL(0) premi();
-        if (passo == 1 && nel_log("polo dipinta")) { passo++; memset(grande, 0, 2097152), memset(piccolo, 0, 2048); giacca(altrove + 0xb0000, L2048); chiamate = 0; }
-        if (passo == 2 && chiamate > 400) { OK(nostra(altrove + 0xb0000, L2048) && g_quanti == 1); throw Fine{}; } });
+        if (passo == 0 && nel_log("polo dipinta")) { passo++; memset(grande, 0, 2097152), memset(piccolo, 0, 2048); giacca(altrove + 0xb0000, L2048), giacca(altrove + 0x2000, L64); chiamate = 0; }
+        if (passo == 1 && chiamate > 800) { OK(nostra(altrove + 0xb0000, L2048) && g_quanti == 2); throw Fine{}; } });
     prepara(); memset(grande, 0, 2097152); gira("il livello grande arriva dopo e viene dipinto", [] {
-        AL(0) premi();
-        if (passo == 1 && nel_log("polo dipinta")) { passo++; giacca(grande, L2048); chiamate = 0; }
-        if (passo == 2 && chiamate > 2000) { OK(nostra(grande, L2048) && g_quanti == 2); throw Fine{}; } });
-    prepara(); gira("se cambia maglia rimette la scheda", [] {
-        AL(0) premi();
-        if (passo == 1 && nel_log("polo dipinta")) { passo++; addosso_ora = false; chiamate = 0; }
-        if (passo == 2 && chiamate > 400) { OK(originale() && !g_scheda && !g_voglio && tolte == 1); throw Fine{}; } });
+        if (passo == 0 && nel_log("livello 64")) { passo++; giacca(grande, L2048); chiamate = 0; }
+        if (passo == 1 && chiamate > 60) { OK(nostra(grande, L2048) && g_quanti == 2); throw Fine{}; } });
+    prepara(); gira("cambia maglia e poi la rimette: resta pronta", [] {
+        if (passo == 0 && nel_log("polo dipinta")) { passo++; addosso_ora = false; chiamate = 0; }
+        if (passo == 1 && chiamate > 800) { passo++; OK(carta().stati == 2 && !avvisi); memset(grande, 0, 2097152); giacca(altrove + 0xb0000, L2048), giacca(altrove + 0x2000, L64); addosso_ora = true; chiamate = 0; }
+        if (passo == 2 && chiamate > 60) { OK(nostra(altrove + 0xb0000, L2048) && tolte == 1); throw Fine{}; } });
     prepara(); memset(grande, 0, 2097152), memset(piccolo, 0, 2048); gira("texture assente: torna tutto com'era", [] {
-        AL(0) premi();
-        if (nel_log("texture non trovata") && addosso_ora && !g_scheda) { OK(originale() && avvisi == 2 && nel_log("giro 3")); throw Fine{}; } });
-    prepara(); grande[1024 * 977] ^= 1; memset(piccolo, 0, 2048); gira("un byte diverso: non dipinge", [] {
-        AL(0) premi();
-        if (nel_log("texture non trovata") && !g_scheda) { OK(grande[0] == g_giacca[LIVELLI[5].da] && originale()); throw Fine{}; } });
-    prepara(); carta().strato = 3; g_prima = carta(); gira("scheda inattesa: non scrive", [] { AL(0) premi(); if (chiamate > 50) { OK(nel_log("non e' quella attesa") && originale() && addosso_ora && avvisi == 2 && !g_voglio); throw Fine{}; } });
-    prepara(); *reinterpret_cast<u32*>(OGGETTO + 8) = 1; gira("altra versione del gioco: non scrive", [] { AL(0) premi(); if (chiamate > 50) { OK(nel_log("non trovata") && originale() && addosso_ora); throw Fine{}; } });
-    prepara(); scheda_ferma = true; gira("scheda non scrivibile", [] { AL(0) premi(); if (chiamate > 50) { OK(nel_log("non si puo' scrivere") && originale() && addosso_ora && !g_scheda); throw Fine{}; } });
-    prepara(); addosso_ora = false; gira("senza polo addosso avvisa e basta", [] { AL(0) premi(); if (chiamate > 50) { OK(nel_log("non ha addosso") && !tolte && !messe && originale()); throw Fine{}; } });
-    prepara(); rifiuta_togli = true; gira("il gioco non la toglie", [] { AL(0) premi(); if (chiamate > 50) { OK(originale() && addosso_ora && !messe); throw Fine{}; } });
-    prepara(); rifiuta_metti = 2; gira("il gioco la rimette solo alla terza prova (successo su console)", [] { AL(0) premi(); if (nel_log("polo dipinta")) { OK(addosso_ora && messe == 1 && nostra(grande, L2048)); throw Fine{}; } });
-    prepara(); gira("tolta e rimessa subito: la ritrova nei posti di prima, e cerca altre copie", [] {
-        AL(0) premi();
-        if (passo == 1 && nel_log("polo dipinta")) { passo++; premi(); chiamate = 0; }
-        if (passo == 2 && nel_log("polo di prima")) { passo++; registro[0] = 0; premi(); chiamate = 0; }
-        if (passo == 3 && nel_log("polo dipinta")) { passo++; OK(carta().stati == 2 && addosso_ora); giacca(altrove + 0x2000, L64); chiamate = 0; }
-        if (passo == 4 && chiamate > 400) { OK(nostra(altrove + 0x2000, L64)); throw Fine{}; } });
-    prepara(); rifiuta_metti = 3; gira("il gioco non la rimette: torna quella di prima", [] { AL(0) premi(); if (chiamate > 50) { OK(originale() && addosso_ora && messe == 1); throw Fine{}; } });
-    prepara(); memset(grande, 0, 2097152), memset(piccolo, 0, 2048); gira("un altro tasto durante la ricerca interrompe", [] {
-        AL(0) premi();
-        if (passo == 1 && nel_log("giro 1")) { passo++; premi(); chiamate = 0; }
-        if (passo == 2 && chiamate > 50) { OK(nel_log("interrotta") && originale() && addosso_ora && !g_voglio && !g_premuto); throw Fine{}; } });
+        if (g_passo == SPENTA && !g_scheda) { OK(originale() && addosso_ora && avvisi == 1 && nel_log("ricerca completa")); throw Fine{}; } });
+    prepara(); piccolo[1500] ^= 1; grande[1024 * 977] ^= 1; gira("un byte diverso: non dipinge", [] {
+        if (g_passo == SPENTA && !g_scheda) { OK(grande[0] == g_giacca[LIVELLI[5].da] && !memcmp(piccolo, g_giacca + LIVELLI[0].da, 1000) && originale()); throw Fine{}; } });
+    prepara(); carta().strato = 3; g_prima = carta(); gira("scheda inattesa: non scrive", [] { if (chiamate > 500) { OK(nel_log("non e' quella attesa") && originale() && addosso_ora && avvisi == 1 && !tolte); throw Fine{}; } });
+    prepara(); *reinterpret_cast<u32*>(OGGETTO + 8) = 1; gira("altra versione del gioco: non scrive", [] { if (chiamate > 2000) { OK(originale() && addosso_ora && !tolte && !avvisi); throw Fine{}; } });
+    prepara(); scheda_ferma = true; gira("scheda non scrivibile", [] { if (chiamate > 500) { OK(nel_log("non si puo' scrivere") && originale() && addosso_ora && !g_scheda); throw Fine{}; } });
+    prepara(); rifiuta_togli = true; gira("il gioco non la toglie", [] { if (chiamate > 800) { OK(originale() && addosso_ora && !messe && g_passo == SPENTA); throw Fine{}; } });
+    prepara(); rifiuta_metti = 2; gira("il gioco la rimette solo alla terza prova (successo su console)", [] { if (nel_log("polo dipinta")) { OK(addosso_ora && messe == 1 && nostra(grande, L2048)); throw Fine{}; } });
     prepara(); for (u32 l = 0; l < 6; l++) giacca(intero + LIVELLI[l].da, l); gira("la texture intera: dipinge tutti i livelli con la ricerca svelta", [] {
-        AL(0) premi();
-        if (nel_log("polo dipinta")) { for (u32 l = 0; l < 6; l++) OK(nostra(intero + LIVELLI[l].da, l)); OK(g_quanti == 6 && !nel_log("giro 1")); throw Fine{}; } });
+        if (nel_log("polo dipinta")) { for (u32 l = 0; l < 6; l++) OK(nostra(intero + LIVELLI[l].da, l)); OK(g_quanti == 6 && !nel_log("ricerca completa")); throw Fine{}; } });
     static u8 altro[DISEGNO]; memset(altro, 0x5a, DISEGNO); memcpy(altro, "POLONAP1", 8);
-    prepara(); file_finto = altro, misura_file = DISEGNO; gira("con polo.bin usa il disegno del file", [] { AL(0) premi(); if (nel_log("polo dipinta")) { OK(grande[0] == 0x5a && grande[2097151] == 0x5a && nel_log("uso il disegno di polo.bin")); throw Fine{}; } });
-    prepara(); file_fuori = true, file_finto = altro, misura_file = DISEGNO; gira("polo.bin accanto al plugin: lo usa lo stesso", [] { AL(0) premi(); if (nel_log("polo dipinta")) { OK(grande[0] == 0x5a); throw Fine{}; } }); file_fuori = false;
-    prepara(); file_finto = altro, misura_file = DISEGNO - 1; gira("polo.bin di misura sbagliata: disegno incluso", [] { AL(0) premi(); if (nel_log("polo dipinta")) { OK(nostra(grande, L2048) && nel_log("non va bene")); throw Fine{}; } });
-    altro[0] = 0; prepara(); file_finto = altro, misura_file = DISEGNO; gira("polo.bin senza firma: disegno incluso", [] { AL(0) premi(); if (nel_log("polo dipinta")) { OK(nostra(grande, L2048) && nel_log("non va bene")); throw Fine{}; } });
+    prepara(); file_finto = altro, misura_file = DISEGNO; gira("con polo.bin usa il disegno del file", [] { if (nel_log("polo dipinta")) { OK(grande[0] == 0x5a && grande[2097151] == 0x5a && nel_log("uso il disegno di polo.bin")); throw Fine{}; } });
+    prepara(); file_fuori = true, file_finto = altro, misura_file = DISEGNO; gira("polo.bin accanto al plugin: lo usa lo stesso", [] { if (nel_log("polo dipinta")) { OK(grande[0] == 0x5a); throw Fine{}; } }); file_fuori = false;
+    prepara(); file_finto = altro, misura_file = DISEGNO - 1; gira("polo.bin di misura sbagliata: disegno incluso", [] { if (nel_log("polo dipinta")) { OK(nostra(grande, L2048) && nel_log("non va bene")); throw Fine{}; } });
+    altro[0] = 0; prepara(); file_finto = altro, misura_file = DISEGNO; gira("polo.bin senza firma: disegno incluso", [] { if (nel_log("polo dipinta")) { OK(nostra(grande, L2048) && nel_log("non va bene")); throw Fine{}; } });
     printf(male ? "%d controlli falliti\n" : "tutto ok\n", male);
     return male != 0;
 }

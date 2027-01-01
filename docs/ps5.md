@@ -58,7 +58,9 @@ Gioco 01.003.001. Letto sulla console con NapoliSonda 0.3.0, salvo dove è scrit
 - **`textureReplace` del loader** vale solo per le immagini dell'interfaccia.
 - **Cambiare la grafica di un capo funziona** (PoloNapoli 0.1.0, console, 2027-01-01): la polo ha ricevuto due stati suoi con un'immagine 2048×2048 di un altro capo, poi i pixel di quell'immagine sono stati riscritti in memoria. I livelli stanno in un blocco solo, nello stesso ordine del file, in memoria scrivibile dal plugin.
 - **`pedWornEquip`** la prima volta può dire di no perché il capo non è ancora caricato: riprovare.
-- **Dove sta la texture in memoria:** in tre avvii, fra `0x8007a000000` e `0x8013d400000` e a multipli di 4 MB. Nelle ricerche serve un limite a tempo per fotogramma, non a numero di pagine.
+- **Dove sta la texture in memoria:** in quattro avvii, fra `0x80064000000` e `0x8013d400000`, sempre a un multiplo di 4 MB. Una lettura da lì costa circa 20 microsecondi (stima dai tempi dei log): contano il numero di letture e un limite a tempo per fotogramma.
+- **`QueryPerformanceCounter` in un plugin** ferma lo script dopo 1 ms per fotogramma: per misurare tempi brevi si usa `rdtsc`.
+- **Gli script partono prima della partita**, circa 20 secondi dopo l'apertura del gioco. `PLAYER_PED_ID` dà già un personaggio vestito, ma non ancora con i vestiti del salvataggio.
 - **Plugin `.asi`**: può scrivere con `memWrite`, al massimo 4096 byte per volta; da Lua si legge soltanto.
 
 ## Trappole

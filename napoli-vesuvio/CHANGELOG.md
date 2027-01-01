@@ -1,7 +1,13 @@
 # Versioni
 
-## Plugin 0.1.3 – 2027-01-01
+## Plugin 0.1.4 – 2027-01-01
 Da provare su console.
+- Parte da sola: cambia la polo mentre il gioco si carica, così Jason la indossa già con la nostra grafica. Touchpad + triangolo la spegne e la riaccende.
+- Se Jason cambia maglia resta pronta, e vale di nuovo quando rimette la polo.
+- Ricerca con molte meno letture: una ogni 4 MB, nella zona dove l'immagine è sempre stata.
+
+## Plugin 0.1.3 – 2027-01-01
+**Provata su console** (01.003.001): legge `polo.bin`. L'immagine arriva dopo 40 secondi in un avvio; nell'altro non risultava dipinta dopo un minuto e mezzo.
 - Ricerca molto più corta: guarda solo i multipli di 2 MB, dove l'immagine stava in tutti gli avvii, e dei livelli grandi controlla un campione. Se non la trova passa alla ricerca completa.
 - `polo.bin` va bene anche accanto al plugin, non solo nella cartella `PoloNapoli`.
 
