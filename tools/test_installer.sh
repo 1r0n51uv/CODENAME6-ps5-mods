@@ -6,7 +6,7 @@ t=$(mktemp -d)
 src=gps-hud/GpsHudPS5; cfg=scripts/gpshud/config.lua; main=scripts/gpshud/main.lua
 python3 tools/mod_header.py "$src" "$src/scripts/gpshud/manifest.ini" "$t/mod.h"
 echo 'int sceKernelSendNotificationRequest(int d, void *n, unsigned long s, int b) { (void)d; (void)n; (void)s; (void)b; return 0; }' > "$t/fake.c"
-build() { "${CC:-cc}" -Wall -Wextra -Werror -fsanitize=address,undefined -I "$t" -DDATA="\"$1\"" -o "$t/run" installer/main.c "$t/fake.c"; }
+build() { "${CC:-cc}" -Wall -Wextra -Werror -fsanitize=address,undefined -I "$t" -DDATA="\"$1\"" ${2:+"$2"} -o "$t/run" installer/main.c "$t/fake.c"; }
 
 mkdir "$t/data"; build "$t/data"; on="$t/data/GTAVI-MODS/GpsHudPS5"; off="$t/data/GTAVI-MODS-apagados"
 "$t/run" >/dev/null; diff -r "$src" "$on"; echo "ok: console vuota"
@@ -18,3 +18,7 @@ mkdir "$off"; mv "$on" "$off/"; echo vecchio > "$off/GpsHudPS5/$main"
 : > "$t/file"; build "$t/file"
 if "$t/run" > "$t/out"; then echo "doveva fallire"; exit 1; fi
 grep -q "non riuscita" "$t/out"; echo "ok: l'errore si vede"
+
+mkdir -p "$t/wfm/licenze" "$t/data2"; echo elf > "$t/wfm/modulo.elf"; echo testo > "$t/wfm/licenze/a.txt"
+python3 tools/mod_header.py "$t/wfm" payloads/wfm-7zip-helper/payload.ini "$t/mod.h"
+build "$t/data2" '-DINSTALL_ROOT=""'; "$t/run" >/dev/null; diff -r "$t/wfm" "$t/data2/wfm"; echo "ok: cartella fissa, fuori da GTAVI-MODS"

@@ -35,7 +35,7 @@ Se avevi modificato `config.lua`, la tua copia resta accanto come `config.lua.ba
 
 L'installatore delle mod è provato solo su computer: su console da confermare.
 
-Nella stessa sorgente ci sono anche [payload di altri autori](payloads/): PS5 Exporter, PS5 Home Assistant e Prospero Gallery. Ogni cartella spiega come si configura.
+Nella stessa sorgente ci sono anche [payload di altri autori](payloads/): PS5 Exporter, PS5 Home Assistant, Prospero Gallery e WFM 7zip Helper. Ogni cartella spiega come si configura.
 
 ## Cosa c'è
 
