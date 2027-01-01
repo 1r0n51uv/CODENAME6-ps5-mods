@@ -59,11 +59,10 @@ slots[0]=nil slots[3]=np fake.frame(40); check("percorso di missione in un altro
 ground=false slots[3]=build() me={x=0.0,y=0.0,z=10.5} cam={x=0.0,y=-6.0,z=13.0} gcalls=0 fake.frame(120)
 check("senza suolo disegna lo stesso, senza insistere",#polys()>=6 and gcalls<400,gcalls)
 ground=true; me={x=90.0,y=0.0,z=10.5} fake.frame(30) check("lontano dal percorso: niente",#polys()==0,text())
-me={x=0.0,y=0.0,z=10.5} fake.press("F8") fake.press("F8") fake.frame(2) check("F7 spegne",#polys()==0,text()); fake.press("F8") fake.frame(5) check("F7 riaccende",#polys()>0)
+me={x=0.0,y=0.0,z=10.5} fake.press("F8") fake.frame(2) check("F7 spegne",#polys()==0,text()); fake.press("F8") fake.frame(5) check("F7 riaccende",#polys()>0)
 -- lungo: tempo
 local L={} for i=0,8000 do L[#L+1]={x=300*math.sin(i/90),y=i*5.0,z=10.0} end slots[3]=L me={x=0.0,y=0.0,z=10.0} fake.frame(60)
 local t=os.clock() fake.frame(300) check("8000 punti: tempo per fotogramma",(os.clock()-t)/300<0.002,string.format("%.2f ms",(os.clock()-t)/300*1000))
-fake.press("F8") fake.frame(60) t=os.clock() fake.frame(300) check("linea, 8000 punti: tempo per fotogramma",(os.clock()-t)/300<0.002 and text():find("linea"),string.format("%.2f ms",(os.clock()-t)/300*1000))
 N["CAM::GET_GAMEPLAY_CAM_FOV"]=function() error("prova") end fake.frame(3) check("un errore si vede a schermo",text():find("ERRORE"),text())
 fake.load(arg[1]) N["CAM::GET_GAMEPLAY_CAM_FOV"]=function() return 50.0 end
 check("slot sempre tra 0 e 7",not badslot)
@@ -99,14 +98,9 @@ local function bounds(d) local p=d.points or d[2] local a,b,c,e=9,-9,9,-9 for i=
 fresh() fake.frame(60) dump("frecce")
 local right=true for _,d in ipairs(polys()) do if bounds(d)<0.5 then right=false end end
 check("frecce: tutte a destra del centro",right and #polys()>=6,text())
-fake.press("F8") fake.frame(60) dump("linea") check("tasto: passa alla linea",text():find("linea") and #polys()>=15,text())
-local mid=true local low=1 for _,d in ipairs(polys()) do local a,b,c,e=bounds(d) if a>0.5 or b<0.5 then mid=false end end check("linea: al centro del percorso",mid)
-local ps=polys() local joined=true for i=2,#ps do local a,b=ps[i-1].points or ps[i-1][2],ps[i].points or ps[i][2]
-  if math.abs(a[5]-b[3])>1e-6 or math.abs(a[7]-b[1])>1e-6 then joined=false end end check("linea: senza buchi",joined)
-lost=0 for y=1,200 do drive(y+0.0) fake.frame(3) if #polys()<10 then lost=lost+1 end end check("linea: guidando non sfarfalla",lost==0,lost)
-drive(262.0) fake.frame(40) dump("linea-svolta")
-fake.press("F8") fake.frame(2) check("tasto: poi spento",#polys()==0 and text():find("spento"))
-fake.press("F8") fake.frame(60) dump("frecce-svolta") check("tasto: poi di nuovo frecce",text():find("frecce") and #polys()>0,text())
+for y=1,262 do drive(y+0.0) fake.frame(1) end fake.frame(40)
+fake.press("F8") fake.frame(2) check("tasto: spegne",#polys()==0 and text():find("spento"))
+fake.press("F8") fake.frame(60) dump("frecce-svolta") check("tasto: riaccende",text():find("frecce") and #polys()>0,text())
 fresh() local ig fake.ray=function(a,b,o) ig=o.ignore end cam={x=0.0,y=0.2,z=11.5} fake.frame(20) check("dall'interno la tua auto non copre",ig==car)
 cam={x=0.0,y=-6.0,z=12.5} fake.frame(20) check("da fuori la tua auto copre",ig~=car)
 -- ===== 0.5: menu
@@ -121,18 +115,32 @@ local function leftmost() local m=9 for _,d in ipairs(polys()) do m=math.min(m,(
 local x0=leftmost() tap("down") tap("right",4) fake.frame(3) check("distanza dal centro: cambia subito",texts():find("<  7.0 m  >",1,true) and leftmost()>x0,texts():match("<[^|]*>"))
 fake.pad_state={left=true} local none=0 for _=1,300 do fake.frame(1) if #polys()<4 then none=none+1 end end fake.pad_state={} fake.frame(2)
 check("tenendo premuto scorre, si ferma al limite e le frecce restano",texts():find("<  -12.0 m  >",1,true) and none<=6,none)
-tap("up") tap("right") check("modo linea: cambiano anche le righe",texts():find("Larghezza",1,true) and not texts():find("Grandezza",1,true) and #polys()>=15)
 tap("b") check("cerchio chiude",texts()=="") check("chiuso: i tasti tornano al gioco",not (fake.pad_blocked and fake.pad_blocked.up))
-local saved=fake.files["store.json"] check("salvato solo cio' che cambia",saved:find("SIDE") and saved:find("linea") and not saved:find("HEIGHT"),saved)
-FILE=saved fresh() fake.pad_state={} fake.frame(60) check("alla partita dopo riparte da li'",#polys()>=15)
+local saved=fake.files["store.json"] check("salvato solo cio' che cambia",saved:find("SIDE") and not saved:find("HEIGHT"),saved)
+FILE=saved fresh() fake.pad_state={} fake.frame(60) check("alla partita dopo riparte da li'",leftmost()<0.5,leftmost())
 fake.press("F7") fake.frame(2) tap("up",2) tap("a") tap("up") check("ripristina",true) tap("b")
-check("dopo il ripristino resta solo il modo",not fake.files["store.json"]:find("SIDE"),fake.files["store.json"])
+check("dopo il ripristino non resta niente",not fake.files["store.json"]:find("SIDE"),fake.files["store.json"])
 fake.press("F7") fake.frame(2) fake.press("F7") fake.frame(2) check("F7 chiude anche",texts()=="")
 fake.press("F7") fake.frame(2) fake.frame(2200) check("senza toccare niente si chiude da solo",texts()=="")
 -- ogni riga di ogni modo, avanti e indietro, senza errori
-for m=1,3 do fake.press("F7") fake.frame(2) for _=1,14 do tap("right") tap("left",2) tap("down") end if texts()~="" then tap("b") end fake.press("F8") fake.frame(2) end
+for m=1,2 do fake.press("F7") fake.frame(2) for _=1,15 do tap("right") tap("left",2) tap("down") end if texts()~="" then tap("b") end fake.press("F8") fake.frame(2) end
 check("tutte le righe si cambiano senza errori",not texts():find("ERRORE"),texts())
 FILE='{"settings":{"SIDE":"rotto","SIZE":999,"START":"boh","HIDE_BEHIND":3,"DEBUG":true}}' fresh() fake.frame(60) check("salvataggio rovinato: parte lo stesso",#polys()>=4 and text():find("frecce"),text())
 fake.pad_state=nil fake.press("F7") fake.frame(2) check("senza controller non resta bloccato",not texts():find("Modo"))
+-- ===== 0.6: orientamento e dimensione
+local function look(set) FILE='{"settings":{'..set..'}}' fresh() fake.pad_state={} fake.frame(60)
+  local a,b,c,e=9,-9,9,-9 for i=1,2 do local p,q,r,s=bounds(polys()[i]) a=math.min(a,p) b=math.max(b,q) c=math.min(c,r) e=math.max(e,s) end
+  local p=polys()[1].points or polys()[1][2] return {w=b-a,h=e-c,tipx=(p[1]-a)/(b-a),tipy=(p[2]-c)/(e-c),n=#polys()} end
+local base=look('"SIDE":5')
+check("ferma: punta in alto e al centro",base.tipy<0.1 and math.abs(base.tipx-0.5)<0.1,base.tipy)
+local v=look('"ROTATE":90') check("Ruota 90: punta a destra",v.tipx>0.9 and math.abs(v.tipy-0.5)<0.15,v.tipx)
+v=look('"ROTATE":-90') check("Ruota -90: punta a sinistra",v.tipx<0.1,v.tipx)
+v=look('"ROTATE":180') check("Ruota 180: punta in basso",v.tipy>0.9,v.tipy)
+v=look('"YAW":60') check("Gira verso la strada: si stringe, stessa altezza",v.w<base.w*0.8 and math.abs(v.h/base.h-1)<0.25,v.w/base.w)
+base=look('"HEIGHT":0.4') v=look('"HEIGHT":0.4,"PITCH":90') check("Inclina 90: sdraiata, punta ancora avanti",v.h<base.h*0.6 and math.abs(v.w/base.w-1)<0.25 and v.tipy<0.1,v.h/base.h)
+base=look('"SIDE":5') v=look('"SIZE":3.6') check("Dimensione doppia: il doppio sullo schermo",math.abs(v.w/base.w-2)<0.2,v.w/base.w)
+v=look('"START":"linea","LINE_WIDTH":2') check("salvataggio con la linea: parte con le frecce",v.n==base.n,v.n)
+FILE='{"settings":{"ROTATE":45,"YAW":45,"SIZE":2.6}}' fresh() fake.pad_state={} fake.frame(60) dump("ruotate")
+FILE='{"settings":{"PITCH":90,"SIDE":0,"HEIGHT":0.4}}' fresh() fake.pad_state={} fake.frame(60) dump("sdraiate")
 FILE="{}" fresh() fake.pad_state={} fake.frame(60) fake.press("F7") fake.frame(5) dump("menu")
 kit.done()
