@@ -42,7 +42,8 @@ Ultimo aggiornamento: 1 gennaio 2027. Console di prova: firmware 14.42, gioco 01
 ## Installare da Payload Manager
 
 - Accetta solo `.elf` e `.bin`, quindi ogni mod viaggia dentro un piccolo ELF (`installer/main.c`) che ne copia i file. Codice (Payload Manager `79252753`).
-- L'ELF è compilato con PS5 Payload SDK v0.50. Mai lanciato su console.
+- Gli ELF si compilano con PS5 Payload SDK `ca939c8`. Con la v0.50 l'avvio fallisce su 14.42, firmware che quella versione non conosce (`crt/kernel.c`): il primo installatore di GPS HUD 0.5.0 era così, sostituito da `-r2`. Codice; `-r2` mai lanciato su console.
+- PS5 Exporter, PS5 Home Assistant e Prospero Gallery sono il codice degli autori, senza modifiche: ricompilati da zero, hanno lo stesso SHA-256 degli ELF presi dalla console il 1 gennaio 2027.
 - VIModLoader tiene le mod spente in `/data/GTAVI-MODS-apagados`: l'installatore aggiorna la mod dove la trova. Codice.
 
 ## Trappole
