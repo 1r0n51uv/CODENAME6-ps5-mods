@@ -1,7 +1,12 @@
 # Versioni
 
-## Plugin 0.1.2 – 2027-01-01
+## Plugin 0.1.3 – 2027-01-01
 Da provare su console.
+- Ricerca molto più corta: guarda solo i multipli di 2 MB, dove l'immagine stava in tutti gli avvii, e dei livelli grandi controlla un campione. Se non la trova passa alla ricerca completa.
+- `polo.bin` va bene anche accanto al plugin, non solo nella cartella `PoloNapoli`.
+
+## Plugin 0.1.2 – 2027-01-01
+**Provata su console** (01.003.001): nessun blocco evidente, ma la ricerca dura quasi due minuti. Un `polo.bin` messo accanto al plugin non veniva letto.
 - La ricerca non rallenta più il gioco: lavora al massimo 0,7 millisecondi per fotogramma, guarda un punto ogni 64 KB invece che ogni 4 KB e parte dalla zona dove stava l'immagine.
 - Un disegno proprio si mette in `PoloNapoli/polo.bin`, accanto al plugin. Se manca o non va bene si usa quello incluso.
 
