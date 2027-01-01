@@ -18,8 +18,10 @@ Le modifiche dal menu si salvano da sole. `config.lua` contiene i valori di part
 ## Installazione
 
 ```
-/data/GTAVI-MODS/GpsHudPS5/scripts/gpshud/main.lua
+/data/GTAVI-MODS/GpsHudPS5/mods/scripts/gpshud/main.lua
 ```
+
+Nella repo la cartella è `scripts/`: `tools/package.sh` e l'installatore la mettono in `mods/scripts/`.
 
 Serve anche `ViceLua.asi` 0.31 o successiva.
 

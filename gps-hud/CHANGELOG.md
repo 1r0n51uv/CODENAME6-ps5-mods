@@ -1,5 +1,9 @@
 # Versioni
 
+## 0.5.1 – 2027-01-01
+Da confermare su console.
+- Torna a caricarsi con VIModLoader 0.36.2: sulla console gli script stanno in `mods/scripts/`. La mod non cambia in altro.
+
 ## 0.5.0 – 2027-01-01
 Da confermare su console.
 - Menu in gioco con touchpad + ✕; le modifiche restano salvate.
