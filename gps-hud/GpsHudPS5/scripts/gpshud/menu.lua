@@ -5,9 +5,9 @@ local M = {open = false}
 local WAIT_MS, AGAIN_MS, IDLE_MS = 350, 80, 30000
 local KEYS = {"up", "down", "left", "right", "a", "b"}
 local at, held, next_at, used_at = 1, {}, 0, 0
-local on_change = function() end
+local on_change, logo = function() end, nil
 
-function M.start(changed) on_change = changed end
+function M.start(changed, picture) on_change, logo = changed, picture end
 
 local function rows()
   local out = {}
@@ -71,7 +71,8 @@ local function paint()
   local h = 0.06 + #list * ROW + 0.045
   vh.draw.rect(X, Y, W, h, 0x0E1016D8)
   vh.draw.rect(X, Y, W, 0.004, 0xFF3FA4FF)
-  vh.draw.text("GPS HUD PS5", X + 0.012, Y + 0.016, 0.03, 0xFFFFFFFF)
+  if logo then vh.draw.image(logo, X + 0.012, Y + 0.012, 0.022) end
+  vh.draw.text("GPS HUD PS5", X + (logo and 0.041 or 0.012), Y + 0.016, 0.03, 0xFFFFFFFF)
   for i, row in ipairs(list) do
     local y = Y + 0.06 + (i - 1) * ROW
     local here = i == at

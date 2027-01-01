@@ -12,7 +12,7 @@ return {
   SIZE        = 1.8,      -- grandezza della freccia, in metri
   ROTATE      = 0,        -- gradi, come la lancetta di un orologio: 90 = punta a destra. Si somma alle svolte
   YAW         = 0,        -- gradi: piu' alto = si gira verso il centro della strada, come una porta
-  PITCH       = 0,        -- gradi: 0 = in piedi, 90 = sdraiata con la punta in avanti
+  PITCH       = 0,        -- gradi: 0 = in piedi, 90 = sdraiata con la punta in avanti, 180 = capovolta
   SPACING     = 20,       -- metri tra una freccia e l'altra
   MIN_DIST    = 10,       -- nessuna freccia piu' vicina di cosi'
 

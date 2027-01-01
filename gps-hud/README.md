@@ -1,12 +1,14 @@
 # GPS HUD PS5
 
+![Logo](GpsHudPS5/scripts/gpshud/logo.png)
+
 Porta sulla strada il percorso della minimappa, per segnaposto e missioni. Ispirata a [GPS HUD](https://github.com/garuspl/gta6-gps-hud) di garuspl (MIT), riscritta in Lua perché l'originale legge indirizzi di memoria della versione PC.
 
 Le frecce stanno sul lato destro, puntano in alto se si va dritto e si girano prima delle svolte. Dal menu si cambiano dimensione, posizione, colore e orientamento:
 
 - **Ruota:** nel piano della freccia, come la lancetta di un orologio.
 - **Gira verso la strada:** come una porta.
-- **Inclina in avanti:** a 90° è sdraiata, con la punta in avanti.
+- **Inclina in avanti:** a 90° è sdraiata con la punta in avanti, a 180° è capovolta.
 
 ## Comandi
 
@@ -41,4 +43,4 @@ Serve anche `ViceLua.asi` 0.31 o successiva.
 ## Limiti noti
 
 - Mancano i cartelli "tieni la destra/sinistra" (vedi `docs/ps5.md`).
-- Da confermare su console: rotazione delle frecce, salvataggio, tasti tolti al gioco.
+- Da confermare su console: avviso all'avvio, logo, salvataggio, tasti tolti al gioco.

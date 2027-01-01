@@ -17,6 +17,9 @@ for path in sys.argv[1:] or sys.exit(__doc__):
             d.polygon([(p[i] * W, p[i + 1] * H) for i in range(0, len(p), 2)], fill=rgba(v[2]))
         elif v[0] == "R":
             x, y, w, h = map(float, v[1:5]); d.rectangle((x * W, y * H, (x + w) * W, (y + h) * H), fill=rgba(v[5]))
+        elif v[0] == "I":
+            pic = Image.open(v[5]).convert("RGBA"); w = int(float(v[3]) * W); pic = pic.resize((w, w * pic.height // pic.width))
+            pic.putalpha(pic.getchannel("A").point(lambda a: int(a * float(v[4])))); layer.paste(pic, (int(float(v[1]) * W), int(float(v[2]) * H)))
         else:
             f = font(int(float(v[3]) * H)); x = float(v[1]) * W - d.textlength(v[6], font=f) * float(v[5]) / 2
             d.text((x, float(v[2]) * H), v[6], font=f, fill=rgba(v[4]))

@@ -4,7 +4,7 @@ Mod per GTA VI su PS5, scritte in Lua e caricate da [VIModLoader](https://github
 
 | Mod | Cosa fa | Versione | Stato |
 |---|---|---|---|
-| [gps-hud](gps-hud/) | Il percorso della minimappa sulla strada: frecce a lato, da regolare con un menu in gioco | 0.6.0 | 0.5.1 provata su console; 0.6.0 da confermare |
+| [gps-hud](gps-hud/) | Il percorso della minimappa sulla strada: frecce a lato, da regolare con un menu in gioco | 0.7.0 | 0.6.0 provata su console; 0.7.0 da confermare |
 | [_modello](_modello/) | Punto di partenza per una mod nuova | 0.1.0 | solo test simulati |
 
 Solo per giocatore singolo, su una console con jailbreak e con la propria copia del gioco. **Mai online.** Fai un backup dei salvataggi prima di provare: il gioco può chiudersi.
