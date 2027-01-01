@@ -39,6 +39,12 @@ Ultimo aggiornamento: 1 gennaio 2027. Console di prova: firmware 14.42, gioco 01
 - `vh.block_pad(...)` toglie i tasti al gioco, ma **non le levette**: il loader le lascia passare. Codice.
 - `vh.page` e `vh.settings` non danno errore, ma il loader registra le pagine senza disegnarle (`port/pe/vicehook_menu.cpp`): a mostrarle su PC è ViceMenu. Serve un menu proprio, vedi `gps-hud/GpsHudPS5/scripts/gpshud/menu.lua`. Codice.
 
+## Installare da Payload Manager
+
+- Accetta solo `.elf` e `.bin`, quindi ogni mod viaggia dentro un piccolo ELF (`installer/main.c`) che ne copia i file. Codice (Payload Manager `79252753`).
+- L'ELF è compilato con PS5 Payload SDK v0.50. Mai lanciato su console.
+- VIModLoader tiene le mod spente in `/data/GTAVI-MODS-apagados`: l'installatore aggiorna la mod dove la trova. Codice.
+
 ## Trappole
 
 - **ViceLua prima della 0.31** non allinea i buffer a 16 byte: alcune funzioni con un `Vector3*` falliscono. Si riconosce perché a `vh.buffer` manca `set_entity`.
