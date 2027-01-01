@@ -1,0 +1,37 @@
+# Aggiorna la sorgente per Payload Manager quando main cambia. Sulle pull request prova soltanto.
+name: Payload Manager
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: payload-manager-${{ github.ref }}
+jobs:
+  prova:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 0}
+      - run: sudo apt-get update -q && sudo apt-get install -qy clang-18 lld-18
+      - run: tools/setup.sh
+      - run: tools/test_installer.sh
+      - run: for t in [!_]*/test.lua; do tools/installer.sh "$(dirname "$t")"; done
+      - run: tools/catalog.py "$GITHUB_REPOSITORY" payload-manager && cat dist/payloads.json
+  pubblica:
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 0}
+      - run: sudo apt-get update -q && sudo apt-get install -qy clang-18 lld-18
+      - run: tools/setup.sh
+      - run: tools/test_installer.sh
+      - run: tools/publish.sh "$GITHUB_REPOSITORY"
+        env:
+          GH_TOKEN: ${{ github.token }}

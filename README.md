@@ -21,6 +21,20 @@ tools/package.sh gps-hud   # prova e crea dist/GpsHudPS5-<versione>.zip
 
 Estrai lo zip e copia la cartella in `/data/GTAVI-MODS/`, insieme a `ViceLua.asi` (0.31 o successiva), che si scarica dalle release di ViceHook.
 
+### Da Payload Manager, senza copiare file
+
+In [Payload Manager](https://github.com/itsPLK/ps5-payload-manager): **Settings → Manage Sources → Add Source**, e incolla:
+
+```
+https://github.com/1r0n51uv/CODENAME6-ps5-mods/releases/download/payload-manager/payloads.json
+```
+
+Ogni mod appare come un ELF. A gioco chiuso, installalo e lancialo una volta: copia la mod in `/data/GTAVI-MODS/` e mostra una notifica. Quando esce una versione nuova, Payload Manager la segnala: aggiorna e rilancia. `ViceLua.asi` e VIModLoader si installano a parte.
+
+Se avevi modificato `config.lua`, la tua copia resta accanto come `config.lua.bak`. Una mod spenta da VIModLoader resta spenta.
+
+Provato solo su computer: su console da confermare.
+
 ## Cosa c'è
 
 | Percorso | Contenuto |
@@ -29,5 +43,7 @@ Estrai lo zip e copia la cartella in `/data/GTAVI-MODS/`, insieme a `ViceLua.asi
 | `tools/versions.env` | tutte le versioni e i commit usati |
 | `tools/native.py` | cerca una funzione del gioco e dice se c'è su PS5 |
 | `tools/testkit.lua`, `tools/preview.py` | base dei test e immagini di ciò che la mod disegna |
+| `installer/`, `tools/installer.sh` | l'ELF che installa una mod, per Payload Manager (`tools/test_installer.sh` lo prova) |
+| `tools/publish.sh`, `tools/catalog.py` | pubblicano gli ELF e `payloads.json`; li lancia GitHub Actions a ogni modifica di `main` |
 | `docs/ps5.md` | cosa sappiamo della piattaforma, e quanto ne siamo sicuri |
 | `AGENTS.md` | regole per chi (persona o agente) aggiunge o cambia una mod |

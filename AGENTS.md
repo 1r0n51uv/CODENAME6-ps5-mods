@@ -16,6 +16,7 @@ Leggi anche `docs/ps5.md` prima di toccare una mod: dice cosa è provato sulla c
 3. `tools/test.sh <mod>`. Se disegna qualcosa: `tools/preview.py build/<mod>/*.tsv` e guarda le immagini.
 4. Alza `version` in `manifest.ini` e il nome mostrato dalla mod, aggiorna `CHANGELOG.md` e la tabella in `README.md`.
 5. `tools/package.sh <mod>` crea lo zip da provare sulla console.
+6. Quando la modifica arriva su `main`, GitHub Actions pubblica l'installatore per Payload Manager. Una versione già pubblicata non viene sostituita: senza il passo 4 chi usa la mod non riceve niente. Il nome della cartella `<nome-mod>` è l'`id` in Payload Manager: non cambiarlo.
 
 I test girano su un gioco finto: dimostrano la logica, non che funzioni su PS5. Scrivi "provata su console" solo quando qualcuno l'ha fatto, con versione e data.
 
